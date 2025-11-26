@@ -2,74 +2,120 @@ import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
 import { 
   LayoutDashboard, 
-  PieChart, 
-  Users, 
+  ArrowRightLeft, 
+  Wallet, 
+  Tags, 
   Briefcase, 
-  Settings, 
+  Users, 
+  Filter, 
+  TrendingUp, 
+  FileText, 
+  BarChart, 
+  Building2, 
+  Shield, 
+  CreditCard, 
   LogOut,
-  Wallet,
-  ArrowRightLeft
+  Settings
 } from "lucide-react";
 
-const navItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/" },
-  { icon: ArrowRightLeft, label: "Transações", href: "/transactions" },
-  { icon: Briefcase, label: "CRM & Vendas", href: "/crm" },
-  { icon: PieChart, label: "Relatórios", href: "/reports" },
-  { icon: Users, label: "Contatos", href: "/contacts" },
+const menuGroups = [
+  {
+    label: null, // Top level, no header
+    items: [
+      { label: "Dashboard", icon: LayoutDashboard, href: "/" }
+    ]
+  },
+  {
+    label: "Financeiro",
+    items: [
+      { label: "Lançamentos", icon: ArrowRightLeft, href: "/transactions" },
+      { label: "Contas Bancárias", icon: Wallet, href: "/accounts" },
+      { label: "Categorias", icon: Tags, href: "/categories" },
+    ]
+  },
+  {
+    label: "Comercial",
+    items: [
+      { label: "Pipeline", icon: Briefcase, href: "/crm" },
+      { label: "Contatos", icon: Users, href: "/contacts" },
+      { label: "Funis", icon: Filter, href: "/pipelines" },
+    ]
+  },
+  {
+    label: "Relatórios",
+    items: [
+      { label: "Fluxo de Caixa", icon: TrendingUp, href: "/reports/cash-flow" },
+      { label: "DRE Gerencial", icon: FileText, href: "/reports/dre" },
+      { label: "Performance", icon: BarChart, href: "/reports/sales" },
+    ]
+  },
+  {
+    label: "Configurações",
+    items: [
+      { label: "Minha Empresa", icon: Building2, href: "/settings/company" },
+      { label: "Usuários", icon: Shield, href: "/settings/users" },
+      { label: "Dados da Conta", icon: CreditCard, href: "/settings/account" },
+    ]
+  }
 ];
 
 export function Sidebar() {
   const [location] = useLocation();
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col z-50">
+    <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col z-50 overflow-y-auto hidden md:flex">
       {/* Logo */}
-      <div className="p-8 flex items-center gap-3">
-        <div className="h-8 w-8 rounded-lg bg-accent flex items-center justify-center">
+      <div className="p-6 flex items-center gap-3 shrink-0 sticky top-0 bg-sidebar z-10">
+        <div className="h-8 w-8 rounded-lg bg-accent flex items-center justify-center shadow-sm">
           <Wallet className="h-5 w-5 text-accent-foreground" />
         </div>
         <div>
-          <h1 className="font-heading font-bold text-lg tracking-tight">Gestão ME</h1>
-          <p className="text-xs text-sidebar-foreground/60">Financeiro + CRM</p>
+          <h1 className="font-heading font-bold text-lg tracking-tight leading-none">Gestão ME</h1>
+          <p className="text-[10px] font-medium text-sidebar-foreground/50 mt-1 uppercase tracking-wider">Pro</p>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-4 space-y-2 mt-4">
-        {navItems.map((item) => {
-          const isActive = location === item.href;
-          return (
-            <Link key={item.href} href={item.href}>
-              <div
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer",
-                  isActive 
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/10 hover:text-sidebar-foreground"
-                )}
-              >
-                <item.icon 
-                  className={cn(
-                    "h-5 w-5 transition-colors",
-                    isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground"
-                  )} 
-                />
-                {item.label}
-              </div>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 px-4 pb-6 space-y-6">
+        {menuGroups.map((group, index) => (
+          <div key={index} className="space-y-1">
+            {group.label && (
+              <h4 className="px-4 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider mb-2 mt-4">
+                {group.label}
+              </h4>
+            )}
+            
+            {group.items.map((item) => {
+              const isActive = location === item.href;
+              return (
+                <Link key={item.href} href={item.href}>
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer",
+                      isActive 
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
+                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/10 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <item.icon 
+                      className={cn(
+                        "h-4.5 w-4.5 transition-colors",
+                        isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground"
+                      )} 
+                    />
+                    {item.label}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Bottom Actions */}
-      <div className="p-4 border-t border-sidebar-border space-y-2">
-        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent/10 hover:text-sidebar-foreground transition-colors">
-          <Settings className="h-5 w-5 text-sidebar-foreground/50" />
-          Configurações
-        </button>
-        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors">
-          <LogOut className="h-5 w-5" />
+      <div className="p-4 border-t border-sidebar-border shrink-0 sticky bottom-0 bg-sidebar">
+        <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive transition-colors">
+          <LogOut className="h-4.5 w-4.5" />
           Sair
         </button>
       </div>
