@@ -9,10 +9,14 @@ import CRM from "@/pages/CRM";
 import Transactions from "@/pages/Transactions";
 import Contacts from "@/pages/Contacts";
 import Onboarding from "@/pages/Onboarding";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
 
 function Router() {
   return (
     <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
       <Route path="/" component={Dashboard} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/crm" component={CRM} />
