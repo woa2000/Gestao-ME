@@ -11,6 +11,9 @@ import Contacts from "@/pages/Contacts";
 import Onboarding from "@/pages/Onboarding";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import CompanySettings from "@/pages/settings/CompanySettings";
+import UserSettings from "@/pages/settings/UserSettings";
+import AccountSettings from "@/pages/settings/AccountSettings";
 
 function Router() {
   return (
@@ -22,6 +25,12 @@ function Router() {
       <Route path="/crm" component={CRM} />
       <Route path="/transactions" component={Transactions} />
       <Route path="/contacts" component={Contacts} />
+      
+      {/* Settings Routes */}
+      <Route path="/settings/company" component={CompanySettings} />
+      <Route path="/settings/users" component={UserSettings} />
+      <Route path="/settings/account" component={AccountSettings} />
+      
       <Route component={NotFound} />
     </Switch>
   );

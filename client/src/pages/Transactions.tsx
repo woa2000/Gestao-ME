@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { TransactionDetails } from "@/components/transactions/TransactionDetails";
 
 const transactions = [
   {
@@ -95,6 +97,8 @@ const transactions = [
 ];
 
 export default function Transactions() {
+  const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+
   return (
     <MainLayout title="Transações">
       {/* Actions Bar */}
@@ -166,7 +170,11 @@ export default function Transactions() {
           </TableHeader>
           <TableBody>
             {transactions.map((t) => (
-              <TableRow key={t.id} className="hover:bg-secondary/30 transition-colors">
+              <TableRow 
+                key={t.id} 
+                className="hover:bg-secondary/30 transition-colors cursor-pointer"
+                onClick={() => setSelectedTransaction(t)}
+              >
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-3">
                     <div className={cn(
@@ -204,6 +212,12 @@ export default function Transactions() {
           </TableBody>
         </Table>
       </div>
+
+      <TransactionDetails 
+        isOpen={!!selectedTransaction} 
+        onClose={() => setSelectedTransaction(null)}
+        transaction={selectedTransaction}
+      />
     </MainLayout>
   );
 }

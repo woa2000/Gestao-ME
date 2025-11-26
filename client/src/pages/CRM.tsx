@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Plus, MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { OpportunityDetails } from "@/components/crm/OpportunityDetails";
 
 const columns = [
   { id: "lead", title: "Leads / Prospecção", color: "bg-blue-500" },
@@ -61,6 +63,8 @@ const deals = [
 ];
 
 export default function CRM() {
+  const [selectedDeal, setSelectedDeal] = useState<any>(null);
+
   return (
     <MainLayout title="Pipeline de Vendas">
       <div className="flex justify-between items-center mb-8">
@@ -94,6 +98,7 @@ export default function CRM() {
                 <div 
                   key={deal.id} 
                   className="bg-card p-4 rounded-xl shadow-sm border border-border/50 hover:shadow-md transition-all cursor-pointer group"
+                  onClick={() => setSelectedDeal(deal)}
                 >
                   <div className="flex justify-between items-start mb-2">
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 border-dashed">
@@ -133,6 +138,12 @@ export default function CRM() {
           </div>
         ))}
       </div>
+
+      <OpportunityDetails 
+        isOpen={!!selectedDeal} 
+        onClose={() => setSelectedDeal(null)} 
+        deal={selectedDeal} 
+      />
     </MainLayout>
   );
 }
