@@ -1,0 +1,390 @@
+
+PRD – Sistema Gestão ME
+Produto: Plataforma integrada de Gestão Financeira + CRM Comercial
+Versão: 1.2 (Incorpora Revisão PRD v1.1 + Ajustes de Governança, Hero Flow, RNFs e Métricas)
+Data: 07/11/2025
+Owner (proposto): Product Owner – Sistema Gestão ME (nome a definir)
+Stakeholders-chave: Diretoria, Produto, Tech Lead, UX, Comercial, Financeiro, Clientes Piloto
+
+
+1. Visão Geral
+O Sistema Gestão ME é uma plataforma web multi-tenant que integra:
+
+Gestão Financeira (lançamentos, extratos, cartões, metas, orçamentos) 
+CRM Comercial (funis, oportunidades, propostas) 
+Projeção de fluxo de caixa que combina: caixa real contas a pagar/receber 
+oportunidades ponderadas por probabilidade. 
+Objetivo central: entregar uma visão única, confiável e rápida da saúde financeira atual e da receita futura esperada, para pequenas e médias empresas que hoje trabalham com dados fragmentados e baixa previsibilidade.
+
+
+2. Problema a Ser Resolvido
+Contexto típico de PMEs:
+
+Financeiro e comercial em ferramentas distintas (ERP simples, planilhas, CRMs avulsos). 
+Projeções em planilhas manuais, desatualizadas e sujeitas a erro. 
+Nenhuma visão clara do impacto do pipeline no caixa futuro. 
+Dificuldade em priorizar oportunidades para cobrir compromissos e atingir metas. 
+Decisões baseadas em “feeling”, não em dados integrados. 
+O Sistema Gestão ME existe para unificar a visão e transformar o pipeline em instrumento de decisão financeira.
+
+
+3. Proposta de Valor
+O Sistema Gestão ME entrega:
+
+Conexão Finanças + Comercial Lançamentos, extratos, propostas, oportunidades, metas e pipeline no mesmo ambiente. 
+Fluxo de Caixa Inteligente (Real + Projetado) Projeções calculadas a partir de: lançamentos confirmados, 
+lançamentos pendentes, 
+oportunidades com probabilidade configurável por etapa de funil. 
+Previsibilidade & Controle Menos planilhas paralelas; mais visão consolidada. 
+Foco em responder:
+“Posso investir?”, “Vou conseguir pagar?”, “O que preciso fechar para cobrir o mês?”    
+
+Base para Crescimento Sustentável Dashboards que mostram: riscos (gaps de caixa), 
+oportunidades (pipeline), 
+capacidade de investimento. 
+
+
+4. Público-Alvo & Personas
+4.1 Persona 1 – Dono(a) de PME
+
+Perfil: Decisor final; pouco tempo; visão macro.  
+Dores: Não consegue enxergar caixa futuro, depende do “feeling”.  
+Precisa: Em 30 segundos saber: se consegue pagar obrigações, 
+se pode investir, 
+qual gap precisa ser coberto. 
+Sinal de sucesso: Usa o Dashboard Consolidado ao menos 1x por semana para tomar decisões.  
+4.2 Persona 2 – Gestor(a) Financeiro(a)
+
+Perfil: Responsável por contas a pagar/receber, conciliação, relatórios.  
+Dores: Conciliação manual, cadastros bagunçados, retrabalho.  
+Precisa: Cadastros sólidos, lançamentos rápidos, conciliação simples.  
+Sinal de sucesso: Redução do tempo de fechamento e diminuição de planilhas paralelas.  
+4.3 Persona 3 – Gestor(a) Comercial / Vendas
+
+Perfil: Dono do pipeline e da equipe comercial.  
+Dores: CRM isolado; não enxerga impacto financeiro real.  
+Precisa: Pipeline claro, metas, vínculo direto com receita prevista.  
+Sinal de sucesso: Passa a usar o sistema para priorizar oportunidades ligadas ao gap do caixa.  
+
+
+5. Governança, Papéis & Modelo de Decisão
+5.1 Papéis (proposta)
+
+Product Owner (PO): Responsável por visão do produto, roadmap e priorização. 
+Tech Lead: Responsável por decisões técnicas, arquitetura, qualidade. 
+UX Lead: Responsável por fluxos, experiência e consistência visual. 
+Comercial & Financeiro (Internos): Consultados para validar aderência. 
+Clientes Piloto: Feedback estruturado nas fases de MVP. 
+5.2 Modelo de Decisão
+
+Mudanças no MVP devem ser avaliadas com base em: Impacto direto na Jornada de Valor Central (Hero Flow).  
+Impacto em prazos do MVP. 
+Preservação da proposta “Fin+CRM+D+30”. 
+Itens fora desse critério entram no backlog pós-MVP. 
+
+
+6. Jornada de Valor Central (Hero Flow)
+Objetivo: garantir que o usuário atinja o “Aha! Moment” o mais rápido possível.
+Fluxo Herói (Core):
+
+Usuário cria conta e acessa a plataforma. 
+Cadastra empresa e pelo menos 1 conta bancária com saldo inicial. 
+Registra: pelo menos 1 lançamento (despesa ou receita), 
+pelo menos 1 oportunidade de venda. 
+Acessa o Dashboard Consolidado: vê saldo atual, 
+vê projeção de D+30 (real + pendente + pipeline ponderado). 
+Marca uma oportunidade como “Ganha”: sistema gera lançamento a receber, 
+projeção é atualizada automaticamente. 
+Regra: Toda decisão de UX, backlog e técnica deve proteger e encurtar esse fluxo.
+
+
+7. Escopo do MVP 1.0 (MoSCoW)
+7.1 Must-Have (Essencial – entrega do Core Value)
+
+Cadastros Base RF-001: Empresas 
+RF-002: Usuários & Autenticação 
+RF-003: Categorias (simples) 
+RF-004: Centros de Custo (simples) 
+RF-005: Contas Bancárias 
+RF-006: Contatos 
+Financeiro Mínimo RF-010: Lançamentos (A Pagar/A Receber manual) 
+RF-013: Fluxo de Caixa (real + projetado simplificado) 
+CRM Mínimo RF-051: Funis de Vendas (básico, com etapas e probabilidade) 
+RF-052: Oportunidades (valor, data prevista, probabilidade/status) 
+Integração Fin + CRM (Núcleo) RF-060: Oportunidade “Ganha” → Geração de Lançamento a Receber 
+RF-061: Projeção com Oportunidades abertas (ponderadas) 
+RF-072: Dashboard Executivo Unificado (Saldo Hoje + D+30) 
+Governança e Segurança RNF-002: Autenticação segura 
+RNF-003: Multi-tenant por empresa_id    
+7.2 Should-Have
+
+RF-011: Lançamentos parcelados/recorrentes 
+RF-012: Conciliação manual 
+RF-020: Extrato de Contas 
+RF-053: Registro de Propostas 
+RF-054: Histórico de Interações (notas simples) 
+RF-070: Relatórios financeiros básicos 
+RF-073: Exportação CSV/Excel 
+7.3 Could-Have
+
+RF-030–033: Gestão de Cartões de Crédito 
+RF-040–041: Metas & Orçamentos 
+RF-071: Relatórios Comerciais 
+RF-009: Tags para segmentação 
+7.4 Won’t-Have (explícito no MVP 1.0)
+
+Emissão fiscal completa (NFe/NFSe). 
+Integrações bancárias automáticas (OFX, Open Finance). 
+Automação avançada (e-mail, WhatsApp, workflows complexos). 
+Módulo de estoque completo. 
+App mobile nativo. 
+Relatórios totalmente customizáveis por cliente. 
+Funções contábeis completas (não substitui sistema contábil). 
+
+
+8. Catálogo de Requisitos Funcionais (RFs)
+Obs.: Lista alinhada ao escopo descrito. Pode ser refinada como backlog oficial.
+RF-001 – Gestão de Empresas
+Cadastrar/editar empresas, dados básicos, CNPJ, multi-empresa por usuário.
+RF-002 – Usuários & Autenticação
+Cadastro, login seguro, recuperação de senha, associação usuário-empresa.
+RF-003 – Categorias Financeiras (Simples)
+Cadastro de categorias de receita/despesa (sem hierarquia no MVP).
+RF-004 – Centros de Custo (Simples)
+Cadastro opcional para classificação de lançamentos.
+RF-005 – Contas Bancárias
+Cadastro de contas com saldo inicial + data base.
+RF-006 – Contatos (Clientes/Prospects)
+Cadastro de contatos para uso no Financeiro e CRM.
+RF-009 – Tags (Could)
+Tags para segmentar contatos/oportunidades.
+RF-010 – Lançamentos Financeiros
+Criar, editar, listar lançamentos a pagar/receber, com status.
+RF-011 – Lançamentos Parcelados/Recorrentes (Should)
+Geração automática de parcelas ou recorrências.
+RF-012 – Conciliação Manual (Should)
+Marcar lançamentos como conciliados; filtros por conta/período.
+RF-013 – Visão de Fluxo de Caixa
+Tabela/gráfico simples por dia, incluindo real e projetado.
+RF-020 – Extrato de Contas (Should)
+Visualização de movimentação por conta.
+RF-030–033 – Gestão de Cartões (Could)
+Cadastro, faturas, vinculação de lançamentos.
+RF-040–041 – Metas & Orçamentos (Could)
+Metas de receita/despesa, comparação planejado x realizado.
+RF-051 – Funis de Vendas
+Cadastro de funis e etapas com probabilidade padrão.
+RF-052 – Oportunidades
+Criar/gerir oportunidades com: contato, valor, data prevista, etapa, probabilidade, status.
+RF-053 – Propostas (Should)
+Registrar propostas associadas a oportunidades.
+RF-054 – Histórico de Interações (Should)
+Notas simples por oportunidade/contato.
+RF-060 – Conversão Oportunidade → Lançamento
+Ao marcar “Ganha”, sugerir e criar lançamento(s) a receber.
+RF-061 – Projeção Financeira com Pipeline
+Incluir oportunidades abertas ponderadas no fluxo de caixa.
+RF-062 – Regras de Cálculo da Projeção
+Aplicar fórmula padrão (detalhada na Seção 12).
+RF-070 – Relatórios Financeiros Básicos (Should)
+Relatórios de fluxo, recebimentos, inadimplência, etc.
+RF-071 – Relatórios Comerciais (Could)
+Relatórios de pipeline, taxa de ganho, por etapa, etc.
+RF-072 – Dashboard Executivo Unificado
+Cards + gráfico D+30 combinando real, pendente e oportunidades.
+RF-073 – Exportação de Dados (Should)
+Exportar lançamentos e oportunidades para CSV/Excel.
+(Os demais códigos intermediários podem ser ajustados conforme backlog detalhado, mantendo rastreabilidade.)
+
+
+9. Épicos & Histórias de Usuário Prioritárias (MVP 1.0)
+Épico 1: Onboarding & Configuração
+História 1.1 – Cadastro de Empresa e Conta Bancária
+(Como no rascunho anterior, com ACs claros.)
+Épico 2: Gestão de Previsibilidade (Core)
+História 2.1 – Registro de Oportunidade de Venda
+Inclui criação de contato, oportunidade, etapa, probabilidade.
+Status inicial: Aberta.
+História 2.2 – Registro de Lançamento Financeiro
+A Pagar/A Receber, status Pendente, tipo Receita/Despesa.
+História 2.3 – Dashboard D+30
+Exibe fluxo diário (Dia 0 a Dia 30) com regras:
+
+Saldo Dia 0 = saldo confirmado de todas as contas. 
+Subtrai lançamentos a pagar pendentes na data. 
+Soma lançamentos a receber pendentes na data. 
+Soma oportunidades abertas ponderadas na data prevista. 
+Não contar oportunidades Ganha/Perdida.  
+História 2.4 – Fechamento de Venda e Geração de Lançamento
+ACs adicionais:
+
+Ao marcar como Ganha, sistema: pergunta se gera lançamento; 
+permite editar dados do lançamento antes de salvar; 
+vincula lançamento à oportunidade; 
+remove essa oportunidade da projeção probabilística. 
+
+
+10. UX & Design
+Princípios:
+
+Desktop-first, mobile-friendly.  
+Responder rápido às perguntas: “Como estou hoje?” 
+“Como estarei nos próximos 30 dias?” 
+Ações críticas em até 3 cliques: criar lançamento, 
+criar oportunidade, 
+ver dashboard. 
+Elementos-chave:
+
+Cards no topo do Dashboard: Saldo Hoje (confirmado). 
+Entradas Previstas (D+30). 
+Saídas Previstas (D+30). 
+Gap (Entradas – Saídas). 
+Tabelas e filtros consistentes para lançamentos e oportunidades. 
+Onboarding guiado obrigatório no primeiro acesso: Empresa → Conta Bancária → 1 lançamento → 1 oportunidade → leva ao Dashboard. 
+Protótipos (links a serem inseridos):
+
+Wireframes baixa fidelidade. 
+Protótipos alta fidelidade. 
+
+
+11. Requisitos Não Funcionais (RNFs)
+RNF-001 – Arquitetura Web Responsiva
+Interface responsiva, priorizando desktop.
+RNF-002 – Segurança de Autenticação
+Senha com política mínima; suporte a JWT/OAuth2; proteção contra brute force.
+RNF-003 – Multi-Tenant
+Isolamento total por empresa_id; nenhum dado cruzado.
+RNF-004 – Performance
+Dashboard e fluxo de caixa carregam em < 3s para até:
+
+5.000 lançamentos, 
+200 oportunidades ativas por empresa. 
+RNF-005 – Auditoria
+Logs para criação/edição/exclusão de:
+
+lançamentos, 
+oportunidades, 
+mudanças de status críticos. 
+RNF-006 – LGPD-ready
+
+Controle de acesso por perfil. 
+Possibilidade de desativar usuário. 
+Exportação/remoção de dados sob solicitação (mesmo que inicialmente manual/admin). 
+RNF-007 – Observabilidade
+
+Logging estruturado. 
+Rastreamento de erros. 
+Monitoramento mínimo de disponibilidade. 
+RNF-008 – Segurança de Dados
+
+HTTPS/TLS obrigatório. 
+Criptografia em repouso para dados sensíveis. 
+Backups diários com retenção mínima de 30 dias. 
+RNF-009 – Disponibilidade
+Meta inicial: 99,5% uptime no ambiente produtivo.
+
+
+12. Modelo de Dados & Probabilidade
+12.1 Decisão de Probabilidade
+
+Dado mestre: probabilidade (0–100) vinculado à etapa do funil (funis_etapas).  
+Cada oportunidade: herda probabilidade da etapa, 
+pode permitir override (se implementado, deve ser logado e configurável). 
+12.2 Fórmula Padrão de Projeção
+Para cada dia do horizonte (ex.: D+30):
+
+Saldo Inicial Confirmado (Dia 0)  
+± Lançamentos Confirmados (pagos/recebidos até a data).  
+± Lançamentos Pendentes: a pagar (debitados na data de vencimento). 
+a receber (creditados na data de vencimento). 
++ Oportunidades Abertas Ponderadas: Apenas status Aberta.  
+Valor projetado = Valor * (Probabilidade / 100) na data prevista.    
+Oportunidades com status Ganha: não entram na projeção probabilística; 
+passam a ser consideradas via lançamentos gerados. 
+Oportunidades Perdida / Cancelada: não entram na projeção. 
+Parâmetros ajustáveis futuramente:
+
+Janela padrão D+30 (com possibilidade de D+7, D+60, etc. pós-MVP). 
+
+
+13. Regras de Negócio & Permissões
+13.1 Status Padrão
+
+Oportunidades: Aberta, Ganha, Perdida, Em Revisão (opcional).  
+Lançamentos: Pendente, Liquidado, Cancelado.  
+13.2 Impactos
+
+Só Pendente e Liquidado entram em relatórios; Cancelado é histórico.  
+Só Aberta entra na projeção de oportunidades.  
+13.3 Perfis de Acesso (mínimo MVP)
+
+Admin Empresa: Gerencia cadastros, usuários, tudo da empresa. 
+Financeiro: Acessa módulos financeiros, dashboards. 
+Comercial: Acessa CRM, oportunidades; visualização limitada de valores agregados financeiros. 
+Perfis detalhados podem evoluir pós-MVP. 
+
+
+14. Métricas de Sucesso
+14.1 Ativação (1ª semana)
+
+Core Activation Rate: % de novas empresas que: cadastram 1 conta bancária, 
+registram 1 lançamento, 
+criam 1 oportunidade, 
+acessam o Dashboard D+30. 
+Meta inicial: ≥ 60%. 
+Tempo até o “Aha! Moment”: Tempo médio do primeiro login até o primeiro acesso ao Dashboard. 
+Meta: < 20 minutos (incluindo configuração inicial). 
+14.2 Retenção (1º e 3º mês)
+
+Uso Integrado Fin+CRM: % de empresas que possuem: lançamentos ativos e  
+oportunidades abertas alimentando projeção. 
+Meta: ≥ 50% no 3º mês. 
+Uso do Dashboard Central: % de usuários ativos semanais que acessam o Dashboard. 
+Meta: ≥ 50% de WAUs. 
+Acurácia da Projeção: Diferença entre receita projetada x realizada no mês. 
+Meta: gap médio < 20% após 3 meses de uso consistente. 
+14.3 Métricas de Negócio
+
+Churn 3 meses pós-onboarding. 
+Redução percebida de planilhas paralelas (via pesquisa rápida). 
+NPS focado na pergunta: “O sistema ajuda você a tomar decisões de caixa com mais segurança?” 
+
+
+15. Riscos, Premissas & Open Questions
+15.1 Premissas
+
+Usuários têm acesso estável à web. 
+Clientes estão dispostos a registrar dados mínimos (lançamentos + oportunidades). 
+O diferencial competitivo está na conexão Fin+CRM (não em ser ERP fiscal completo). 
+15.2 Riscos
+
+Complexidade demais nas regras de projeção → confusão, abandono. 
+UX burocrática em lançamentos e oportunidades → volta para Excel. 
+Desvio de escopo para features contábeis/fiscais completas → atraso do MVP. 
+15.3 Open Questions (para decisão em discovery)
+
+Haverá suporte a multi-moeda no curto prazo? 
+Modelo de cobrança: por empresa, por usuário, por volume de lançamentos? 
+White-label será requisito? 
+Nível de granularidade de permissão no MVP (por centro de custo? por time?). 
+Permitir override manual de probabilidade da oportunidade (sim/não)? 
+As respostas deverão ser registradas e versionadas como decisões de produto (ADR).
+
+
+16. Roadmap Futuro (Pós-MVP)
+MVP 1.x (Profundidade do Core)
+
+Metas & Orçamentos. 
+Gestão de cartões. 
+Relatórios avançados Fin/CRM. 
+Melhorias de UX baseadas nas métricas de ativação e retenção. 
+MVP 2.0 – Automação & Integrações
+
+Integração bancária (OFX, depois Open Finance). 
+Automação básica de CRM (envio de lembretes, follow-ups). 
+App mobile dedicado (para registro rápido e visão executiva). 
+MVP 3.0 – Expansão
+
+Emissão fiscal (NFe/NFSe). 
+Módulo de estoque integrado. 
+Funcionalidades avançadas para contabilidade/parceiros. 
