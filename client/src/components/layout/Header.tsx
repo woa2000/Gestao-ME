@@ -1,14 +1,38 @@
-import { Search, Bell, Calendar } from "lucide-react";
+import { Search, Bell, Calendar, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 import userAvatar from "@assets/generated_images/professional_headshot_of_a_business_user.png";
 
 export function Header({ title }: { title: string }) {
+  const { user, logout } = useAuth();
+  const [, setLocation] = useLocation();
+
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/signin");
+  };
+
+  const userInitials = user?.email 
+    ? user.email.substring(0, 2).toUpperCase() 
+    : "??";
+
+  const userName = user?.email?.split("@")[0] || "Usuário";
+
   return (
     <header className="h-20 px-8 border-b bg-background/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between">
       <div>
         <h2 className="text-2xl font-heading font-bold text-foreground">{title}</h2>
-        <p className="text-sm text-muted-foreground">Bem-vindo de volta, Ana</p>
+        <p className="text-sm text-muted-foreground">Bem-vindo de volta, {userName}</p>
       </div>
 
       <div className="flex items-center gap-4">
@@ -34,16 +58,34 @@ export function Header({ title }: { title: string }) {
           <span className="absolute top-2 right-2 h-2 w-2 bg-accent rounded-full border-2 border-background"></span>
         </Button>
 
-        {/* Profile */}
+        {/* Profile Dropdown */}
         <div className="flex items-center gap-3 pl-2 border-l border-border ml-2">
           <div className="text-right hidden lg:block">
-            <p className="text-sm font-medium leading-none">Ana Silva</p>
-            <p className="text-xs text-muted-foreground">CEO</p>
+            <p className="text-sm font-medium leading-none">{userName}</p>
+            <p className="text-xs text-muted-foreground">{user?.email}</p>
           </div>
-          <Avatar className="h-10 w-10 border-2 border-background ring-2 ring-border/50 cursor-pointer hover:ring-accent/50 transition-all">
-            <AvatarImage src={userAvatar} alt="Ana Silva" />
-            <AvatarFallback>AS</AvatarFallback>
-          </Avatar>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Avatar className="h-10 w-10 border-2 border-background ring-2 ring-border/50 cursor-pointer hover:ring-accent/50 transition-all">
+                <AvatarImage src={userAvatar} alt={userName} />
+                <AvatarFallback>{userInitials}</AvatarFallback>
+              </Avatar>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <User className="mr-2 h-4 w-4" />
+                <span>Perfil</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-600">
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Sair</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
