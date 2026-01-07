@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -20,6 +20,11 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (!isAuthenticated) {
     return <Redirect to="/signin" />;
+  }
+
+  // Se o usuário não tem empresa cadastrada, redireciona para onboarding
+  if (!user?.empresaId) {
+    return <Redirect to="/onboarding" />;
   }
 
   return <>{children}</>;

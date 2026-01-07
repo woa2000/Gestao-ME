@@ -11,7 +11,9 @@ RUN npm ci
 # Copy source code
 COPY frontend/ ./
 
-# Build the app
+# Build the app with VITE_API_URL
+ARG VITE_API_URL=http://localhost:5001
+ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 # Production Stage
@@ -24,8 +26,8 @@ RUN rm -rf ./*
 # Copy built assets from builder
 COPY --from=build /app/dist/public .
 
-# Copy custom nginx config if we had one (using default for now, but good practice to anticipate)
-# COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+# Copy custom nginx config to disable caching for development
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

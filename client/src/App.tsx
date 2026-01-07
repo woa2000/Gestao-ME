@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { OnboardingRoute } from "@/components/auth/OnboardingRoute";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import CRM from "@/pages/CRM";
@@ -34,9 +35,9 @@ function Router() {
       </Route>
       
       <Route path="/onboarding">
-        <ProtectedRoute>
+        <OnboardingRoute>
           <Onboarding />
-        </ProtectedRoute>
+        </OnboardingRoute>
       </Route>
       
       <Route path="/crm">

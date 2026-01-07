@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   Building2, 
   Wallet, 
@@ -13,7 +15,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ChevronRight,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +29,7 @@ const steps = [
 
 export default function Onboarding() {
   const [step, setStep] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     companyName: "",
     cnpj: "",
@@ -36,6 +40,8 @@ export default function Onboarding() {
     recordName: ""
   });
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { checkAuth } = useAuth();
 
   const progress = (step / steps.length) * 100;
 
@@ -43,9 +49,96 @@ export default function Onboarding() {
     if (step < 4) setStep(step + 1);
   };
 
-  const handleComplete = () => {
-    // In a real app, save data here
-    setLocation("/");
+  const handleSkipToEnd = () => {
+    setStep(4);
+  };
+
+  const handleComplete = async () => {
+    setIsLoading(true);
+    
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
+      const token = localStorage.getItem("accessToken");
+      
+      // 1. Create empresa (obrigatório)
+      const empresaResponse = await fetch(`${API_BASE_URL}/api/empresa`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          nome: formData.companyName,
+          cnpj: formData.cnpj || null,
+        }),
+      });
+
+      if (!empresaResponse.ok) {
+        const error = await empresaResponse.json().catch(() => ({ message: "Erro ao criar empresa" }));
+        throw new Error(error.message);
+      }
+
+      // 2. Create conta bancária (se preenchido)
+      if (formData.accountName && formData.initialBalance) {
+        try {
+          await fetch(`${API_BASE_URL}/api/contas-bancarias`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              nome: formData.accountName,
+              saldoInicial: parseFloat(formData.initialBalance),
+            }),
+          });
+        } catch (error) {
+          console.error("Erro ao criar conta bancária:", error);
+          // Não bloqueia o fluxo
+        }
+      }
+
+      // 3. Create primeiro lançamento (se preenchido)
+      if (formData.recordType && formData.recordName && formData.recordValue) {
+        try {
+          await fetch(`${API_BASE_URL}/api/lancamentos`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              descricao: formData.recordName,
+              valor: parseFloat(formData.recordValue),
+              tipo: formData.recordType === "sale" ? "receita" : "despesa",
+              dataVencimento: new Date().toISOString(),
+              status: "pago",
+            }),
+          });
+        } catch (error) {
+          console.error("Erro ao criar lançamento:", error);
+          // Não bloqueia o fluxo
+        }
+      }
+
+      // Refresh user info to get the new empresaId
+      await checkAuth();
+
+      toast({
+        title: "Configuração concluída!",
+        description: "Redirecionando para o painel...",
+      });
+
+      setTimeout(() => setLocation("/"), 500);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro na configuração",
+        description: error.message || "Não foi possível completar o cadastro",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -148,6 +241,15 @@ export default function Onboarding() {
               >
                 Continuar <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
+              
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={handleSkipToEnd}
+                disabled={!formData.companyName}
+              >
+                Pular para Finalizar
+              </Button>
             </motion.div>
           )}
 
@@ -200,13 +302,23 @@ export default function Onboarding() {
                 Próximo Passo <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
               
-              <Button 
-                variant="ghost" 
-                className="w-full" 
-                onClick={() => setStep(step - 1)}
-              >
-                Voltar
-              </Button>
+              <div className="grid grid-cols-2 gap-3">
+                <Button 
+                  variant="ghost" 
+                  className="w-full" 
+                  onClick={() => setStep(step - 1)}
+                >
+                  Voltar
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={handleSkipToEnd}
+                >
+                  Deixar para Depois
+                </Button>
+              </div>
             </motion.div>
           )}
 
@@ -294,17 +406,45 @@ export default function Onboarding() {
                   >
                     Finalizar <CheckCircle2 className="ml-2 h-4 w-4" />
                   </Button>
+                  
+                  <div className="grid grid-cols-2 gap-3 mt-3">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full" 
+                      onClick={() => setFormData({...formData, recordType: null})}
+                    >
+                      Voltar
+                    </Button>
+                    
+                    <Button 
+                      variant="outline" 
+                      className="w-full" 
+                      onClick={handleSkipToEnd}
+                    >
+                      Deixar para Depois
+                    </Button>
+                  </div>
                 </div>
               )}
               
               {formData.recordType === null && (
-                 <Button 
-                  variant="ghost" 
-                  className="w-full mt-4" 
-                  onClick={() => setStep(step - 1)}
-                >
-                  Voltar
-                </Button>
+                <div className="space-y-3">
+                  <Button 
+                    variant="ghost" 
+                    className="w-full" 
+                    onClick={() => setStep(step - 1)}
+                  >
+                    Voltar
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={handleSkipToEnd}
+                  >
+                    Deixar para Depois
+                  </Button>
+                </div>
               )}
             </motion.div>
           )}
@@ -345,17 +485,36 @@ export default function Onboarding() {
                   <span className="text-muted-foreground">Empresa:</span>
                   <span className="font-bold">{formData.companyName}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Saldo Inicial:</span>
-                  <span className="font-bold text-green-600">R$ {parseFloat(formData.initialBalance).toLocaleString('pt-BR')}</span>
-                </div>
+                {formData.initialBalance && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Saldo Inicial:</span>
+                    <span className="font-bold text-green-600">R$ {parseFloat(formData.initialBalance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                )}
+                {formData.recordType && formData.recordValue && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Primeiro Registro:</span>
+                    <span className={`font-bold ${formData.recordType === 'sale' ? 'text-green-600' : 'text-red-600'}`}>
+                      R$ {parseFloat(formData.recordValue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <Button 
                 className="w-full h-14 text-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 rounded-xl"
                 onClick={handleComplete}
+                disabled={isLoading}
               >
-                Ir para o Painel <ChevronRight className="ml-2 h-5 w-5" />
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Criando empresa...
+                  </>
+                ) : (
+                  <>
+                    Ir para o Painel <ChevronRight className="ml-2 h-5 w-5" />
+                  </>
+                )}
               </Button>
             </motion.div>
           )}

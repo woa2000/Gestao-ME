@@ -51,9 +51,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  const register = async (email: string, password: string) => {
+  const register = async (email: string, password: string, name?: string) => {
     try {
-      const authResponse = await authApi.register(email, password);
+      // First register the user
+      await authApi.register(email, password, name);
+      
+      // Then automatically log them in
+      const authResponse = await authApi.login(email, password);
       
       // Armazenar tokens
       localStorage.setItem("accessToken", authResponse.accessToken);

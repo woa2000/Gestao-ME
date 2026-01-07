@@ -90,7 +90,7 @@ export default function SignUp() {
     setIsLoading(true);
     
     try {
-      await register(formData.email, formData.password);
+      await register(formData.email, formData.password, formData.name);
       
       toast({
         title: "Conta criada com sucesso!",

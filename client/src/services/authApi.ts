@@ -1,6 +1,6 @@
 import type { LoginRequest, RegisterRequest, AuthResponse, User } from "@/types/auth.types";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
 class AuthApiService {
   private getHeaders(includeAuth = false): HeadersInit {
@@ -33,23 +33,21 @@ class AuthApiService {
     return response.json();
   }
 
-  async register(email: string, password: string): Promise<AuthResponse> {
-    const response = await fetch(`${API_BASE_URL}/register`, {
+  async register(email: string, password: string, name?: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/api/register`, {
       method: "POST",
       headers: this.getHeaders(),
-      body: JSON.stringify({ email, password } as RegisterRequest),
+      body: JSON.stringify({ email, password, name } as RegisterRequest),
     });
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: "Erro ao criar conta" }));
       throw new Error(error.message || "Não foi possível criar a conta");
     }
-
-    return response.json();
   }
 
   async getUserInfo(): Promise<User> {
-    const response = await fetch(`${API_BASE_URL}/manage/info`, {
+    const response = await fetch(`${API_BASE_URL}/api/user/info`, {
       method: "GET",
       headers: this.getHeaders(true),
     });
@@ -58,7 +56,12 @@ class AuthApiService {
       throw new Error("Não foi possível obter informações do usuário");
     }
 
-    return response.json();
+    const data = await response.json();
+    return {
+      email: data.email,
+      id: data.id || data.userId,
+      empresaId: data.empresaId,
+    };
   }
 
   async logout(): Promise<void> {

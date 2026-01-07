@@ -1,6 +1,7 @@
 export interface User {
   email: string;
   id: string;
+  empresaId?: string | null;
 }
 
 export interface LoginRequest {
@@ -11,6 +12,7 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
+  name?: string;
 }
 
 export interface AuthResponse {
@@ -25,7 +27,7 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, name?: string) => Promise<void>;
   logout: () => void;
   checkAuth: () => Promise<void>;
 }
