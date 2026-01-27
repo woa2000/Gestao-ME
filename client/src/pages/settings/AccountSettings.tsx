@@ -1,4 +1,5 @@
 import { MainLayout } from "@/components/layout/MainLayout";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, MoreHorizontal, Wallet, Landmark, CreditCard } from "lucide-react";
@@ -50,16 +51,16 @@ const accounts = [
 export default function AccountSettings() {
   return (
     <MainLayout title="Contas Bancárias">
-      <div className="max-w-5xl space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-lg font-medium">Minhas Contas</h2>
-            <p className="text-sm text-muted-foreground">Gerencie onde seu dinheiro entra e sai.</p>
-          </div>
+
+      <PageContainer>
+        <PageHeader 
+          title="Minhas Contas" 
+          description="Gerencie onde seu dinheiro entra e sai."
+        >
           <Button className="gap-2">
             <Plus className="h-4 w-4" /> Nova Conta
           </Button>
-        </div>
+        </PageHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {accounts.map((account) => (
@@ -108,8 +109,9 @@ export default function AccountSettings() {
             </div>
             <p className="font-medium text-muted-foreground">Adicionar Integração Bancária</p>
           </div>
-        </div>
-      </div>
+          </div>
+        </PageContainer>
+
     </MainLayout>
   );
 }

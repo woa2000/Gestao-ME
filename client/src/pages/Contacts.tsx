@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   Search, 
   Plus, 
@@ -11,92 +12,109 @@ import {
   MapPin, 
   MoreHorizontal,
   Building2,
-  User
+  User,
+  Loader2,
+  Trash2,
+  Pencil
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-
-const contacts = [
-  {
-    id: 1,
-    name: "Ana Souza",
-    role: "Diretora Financeira",
-    company: "Logística Sul Ltda",
-    email: "ana.souza@logsul.com.br",
-    phone: "(11) 99999-1234",
-    location: "São Paulo, SP",
-    type: "client",
-    status: "active",
-    avatar: "AS",
-    tags: ["VIP", "Recorrente"]
-  },
-  {
-    id: 2,
-    name: "Carlos Mendes",
-    role: "Gerente de Compras",
-    company: "Indústria ABC",
-    email: "carlos@abc.ind.br",
-    phone: "(41) 98888-5678",
-    location: "Curitiba, PR",
-    type: "prospect",
-    status: "negotiation",
-    avatar: "CM",
-    tags: ["Indústria", "Novo"]
-  },
-  {
-    id: 3,
-    name: "Tech Start",
-    role: "Empresa Parceira",
-    company: "Tech Start Soluções",
-    email: "contato@techstart.com",
-    phone: "(21) 3333-4444",
-    location: "Rio de Janeiro, RJ",
-    type: "partner",
-    status: "active",
-    avatar: "TS",
-    tags: ["Tecnologia", "Parceiro"]
-  },
-  {
-    id: 4,
-    name: "Fernanda Lima",
-    role: "CEO",
-    company: "Consultoria FL",
-    email: "fernanda@flconsult.com",
-    phone: "(31) 97777-2222",
-    location: "Belo Horizonte, MG",
-    type: "client",
-    status: "inactive",
-    avatar: "FL",
-    tags: ["Serviços"]
-  },
-  {
-    id: 5,
-    name: "Grupo Varejo",
-    role: "Holding",
-    company: "Grupo Varejo Brasil",
-    email: "financeiro@grupovarejo.com.br",
-    phone: "(11) 3000-1000",
-    location: "São Paulo, SP",
-    type: "prospect",
-    status: "new",
-    avatar: "GV",
-    tags: ["Varejo", "Enterprise"]
-  },
-  {
-    id: 6,
-    name: "Roberto Almeida",
-    role: "CTO",
-    company: "SoftHouse Dev",
-    email: "roberto@softhouse.dev",
-    phone: "(48) 99111-2233",
-    location: "Florianópolis, SC",
-    type: "partner",
-    status: "active",
-    avatar: "RA",
-    tags: ["Dev", "Integração"]
-  }
-];
+import { useContatos } from "@/hooks/useContatos";
+import { ContatoForm } from "@/components/contatos/ContatoForm";
+import type { Contato, CreateContatoRequest } from "@/types/contato.types";
 
 export default function Contacts() {
+  const { contatos, loading, error, fetchContatos, createContato, updateContato, deleteContato } = useContatos();
+  const [search, setSearch] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [selectedContato, setSelectedContato] = useState<Contato | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [contatoToDelete, setContatoToDelete] = useState<Contato | null>(null);
+
+  useEffect(() => {
+    fetchContatos();
+  }, [fetchContatos]);
+
+  const filteredContatos = contatos.filter(c => {
+    const term = search.toLowerCase();
+    return (
+      c.razaoSocial.toLowerCase().includes(term) ||
+      c.nomeFantasia?.toLowerCase().includes(term) ||
+      c.email?.toLowerCase().includes(term) ||
+      c.documento?.includes(term)
+    );
+  });
+
+  const handleNewContato = () => {
+    setSelectedContato(null);
+    setFormOpen(true);
+  };
+
+  const handleEditContato = (contato: Contato) => {
+    setSelectedContato(contato);
+    setFormOpen(true);
+  };
+
+  const handleSave = async (data: CreateContatoRequest) => {
+    if (selectedContato) {
+      await updateContato(selectedContato.id, data);
+    } else {
+      await createContato(data);
+    }
+    setFormOpen(false);
+  };
+
+  const handleDeleteClick = (contato: Contato) => {
+    setContatoToDelete(contato);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (contatoToDelete) {
+      await deleteContato(contatoToDelete.id);
+      setDeleteDialogOpen(false);
+      setContatoToDelete(null);
+    }
+  };
+
+  const getInitials = (contato: Contato) => {
+    const name = contato.nomeFantasia || contato.razaoSocial;
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  const getTypeColor = (tipo: string) => {
+    switch (tipo) {
+      case 'cliente': return "bg-blue-100 text-blue-700";
+      case 'fornecedor': return "bg-purple-100 text-purple-700";
+      case 'ambos': return "bg-green-100 text-green-700";
+      default: return "bg-gray-100 text-gray-700";
+    }
+  };
+
+  const getTypeLabel = (tipo: string) => {
+    switch (tipo) {
+      case 'cliente': return 'Cliente';
+      case 'fornecedor': return 'Fornecedor';
+      case 'ambos': return 'Cliente/Fornecedor';
+      default: return tipo;
+    }
+  };
+
   return (
     <MainLayout title="Contatos">
       {/* Actions Bar */}
@@ -105,108 +123,186 @@ export default function Contacts() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Buscar por nome, empresa ou email..." 
-            className="pl-10 bg-card border-border/50 h-10" 
+            className="pl-10 bg-card border-border/50 h-10"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="gap-2">
-            <FilterIcon className="h-4 w-4" /> Filtros
-          </Button>
-          <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button 
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+            onClick={handleNewContato}
+          >
             <Plus className="h-4 w-4" /> Novo Contato
           </Button>
         </div>
       </div>
 
+      {/* Loading State */}
+      {loading && contatos.length === 0 && (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      )}
+
+      {/* Error State */}
+      {error && (
+        <div className="bg-destructive/10 text-destructive p-4 rounded-lg mb-6">
+          {error}
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!loading && contatos.length === 0 && !error && (
+        <div className="text-center py-12">
+          <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Nenhum contato cadastrado</h3>
+          <p className="text-muted-foreground mb-4">Comece cadastrando seu primeiro contato</p>
+          <Button onClick={handleNewContato}>
+            <Plus className="h-4 w-4 mr-2" /> Novo Contato
+          </Button>
+        </div>
+      )}
+
       {/* Contacts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {contacts.map((contact) => (
-          <div 
-            key={contact.id} 
-            className="group bg-card rounded-2xl p-6 border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden"
-          >
-            {/* Top Actions */}
-            <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </div>
+      {filteredContatos.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filteredContatos.map((contato) => (
+            <div 
+              key={contato.id} 
+              className="group bg-card rounded-2xl p-6 border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all cursor-pointer relative overflow-hidden"
+              onClick={() => handleEditContato(contato)}
+            >
+              {/* Top Actions */}
+              <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEditContato(contato); }}>
+                      <Pencil className="h-4 w-4 mr-2" /> Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      className="text-destructive"
+                      onClick={(e) => { e.stopPropagation(); handleDeleteClick(contato); }}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" /> Excluir
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-            <div className="flex items-start gap-4 mb-4">
-              <Avatar className="h-14 w-14 border-2 border-background ring-1 ring-border/50">
-                <AvatarFallback className={cn(
-                  "font-bold text-lg",
-                  contact.type === 'client' ? "bg-blue-100 text-blue-700" :
-                  contact.type === 'prospect' ? "bg-yellow-100 text-yellow-700" :
-                  "bg-purple-100 text-purple-700"
-                )}>
-                  {contact.avatar}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <h3 className="font-bold font-heading text-lg leading-tight group-hover:text-primary transition-colors">
-                  {contact.name}
-                </h3>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground mb-1">
-                  {contact.company.includes("Grupo") || contact.company.includes("Tech") ? (
-                    <Building2 className="h-3 w-3" />
-                  ) : (
-                    <User className="h-3 w-3" />
+              <div className="flex items-start gap-4 mb-4">
+                <Avatar className="h-14 w-14 border-2 border-background ring-1 ring-border/50">
+                  <AvatarFallback className={cn(
+                    "font-bold text-lg",
+                    getTypeColor(contato.tipoContato)
+                  )}>
+                    {getInitials(contato)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-bold font-heading text-lg leading-tight group-hover:text-primary transition-colors truncate">
+                    {contato.nomeFantasia || contato.razaoSocial}
+                  </h3>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground mb-1">
+                    {contato.tipoPessoa === 'PJ' ? (
+                      <Building2 className="h-3 w-3 flex-shrink-0" />
+                    ) : (
+                      <User className="h-3 w-3 flex-shrink-0" />
+                    )}
+                    <span className="truncate">{contato.razaoSocial}</span>
+                  </div>
+                  {contato.pessoaContato && (
+                    <p className="text-xs font-medium text-foreground/70 truncate">{contato.pessoaContato}</p>
                   )}
-                  {contact.role}
                 </div>
-                <p className="text-xs font-medium text-foreground/70">{contact.company}</p>
               </div>
-            </div>
 
-            <div className="space-y-2 mb-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                <Mail className="h-3.5 w-3.5" />
-                <span className="truncate">{contact.email}</span>
+              <div className="space-y-2 mb-4">
+                {contato.email && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="truncate">{contato.email}</span>
+                  </div>
+                )}
+                {contato.telefone1 && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span>{contato.telefone1}</span>
+                  </div>
+                )}
+                {(contato.cidade || contato.uf) && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span>{[contato.cidade, contato.uf].filter(Boolean).join(', ')}</span>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                <Phone className="h-3.5 w-3.5" />
-                <span>{contact.phone}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                <MapPin className="h-3.5 w-3.5" />
-                <span>{contact.location}</span>
-              </div>
-            </div>
 
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-border/50">
-              {contact.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="text-[10px] px-2 h-5 bg-secondary/50">
-                  {tag}
+              <div className="flex flex-wrap gap-2 pt-4 border-t border-border/50">
+                <Badge variant="secondary" className="text-[10px] px-2 h-5 bg-secondary/50">
+                  {contato.tipoPessoa}
                 </Badge>
-              ))}
-              <Badge variant="outline" className={cn(
-                "text-[10px] px-2 h-5 ml-auto border-0",
-                contact.status === 'active' ? "bg-green-100 text-green-700" :
-                contact.status === 'negotiation' ? "bg-orange-100 text-orange-700" :
-                contact.status === 'new' ? "bg-blue-100 text-blue-700" :
-                "bg-gray-100 text-gray-600"
-              )}>
-                {contact.status === 'active' ? 'Ativo' :
-                 contact.status === 'negotiation' ? 'Em Negociação' :
-                 contact.status === 'new' ? 'Novo' : 'Inativo'}
-              </Badge>
+                <Badge variant="outline" className={cn(
+                  "text-[10px] px-2 h-5 ml-auto border-0",
+                  getTypeColor(contato.tipoContato)
+                )}>
+                  {getTypeLabel(contato.tipoContato)}
+                </Badge>
+              </div>
             </div>
-          </div>
-        ))}
-        
-        {/* Add New Placeholder */}
-        <div className="group border-2 border-dashed border-border/50 rounded-2xl p-6 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-secondary/30 hover:border-primary/30 transition-all min-h-[280px]">
-          <div className="h-16 w-16 rounded-full bg-secondary flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Plus className="h-8 w-8 text-muted-foreground group-hover:text-primary" />
-          </div>
-          <div className="text-center">
-            <h3 className="font-bold text-lg text-muted-foreground group-hover:text-foreground">Adicionar Contato</h3>
-            <p className="text-sm text-muted-foreground/70">Cadastre um novo cliente ou parceiro</p>
+          ))}
+          
+          {/* Add New Placeholder */}
+          <div 
+            className="group border-2 border-dashed border-border/50 rounded-2xl p-6 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-secondary/30 hover:border-primary/30 transition-all min-h-[280px]"
+            onClick={handleNewContato}
+          >
+            <div className="h-16 w-16 rounded-full bg-secondary flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Plus className="h-8 w-8 text-muted-foreground group-hover:text-primary" />
+            </div>
+            <div className="text-center">
+              <h3 className="font-bold text-lg text-muted-foreground group-hover:text-foreground">Adicionar Contato</h3>
+              <p className="text-sm text-muted-foreground/70">Cadastre um novo cliente ou fornecedor</p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Form Modal */}
+      <ContatoForm 
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        contato={selectedContato}
+        onSave={handleSave}
+      />
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir contato?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o contato "{contatoToDelete?.nomeFantasia || contatoToDelete?.razaoSocial}"? 
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </MainLayout>
   );
 }

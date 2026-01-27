@@ -1,4 +1,5 @@
 import { MainLayout } from "@/components/layout/MainLayout";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -47,16 +48,15 @@ const users = [
 export default function UserSettings() {
   return (
     <MainLayout title="Usuários e Permissões">
-      <div className="max-w-5xl space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-lg font-medium">Membros da Equipe</h2>
-            <p className="text-sm text-muted-foreground">Gerencie quem tem acesso à plataforma.</p>
-          </div>
+      <PageContainer>
+        <PageHeader 
+          title="Membros da Equipe" 
+          description="Gerencie quem tem acesso à plataforma."
+        >
           <Button className="gap-2">
             <Plus className="h-4 w-4" /> Convidar Usuário
           </Button>
-        </div>
+        </PageHeader>
 
         <Card>
           <CardContent className="p-0 overflow-hidden">
@@ -113,7 +113,7 @@ export default function UserSettings() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
     </MainLayout>
   );
 }

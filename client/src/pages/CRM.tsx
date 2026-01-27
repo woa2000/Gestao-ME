@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Plus, MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -268,15 +269,19 @@ export default function CRM() {
 
   return (
     <MainLayout title="Pipeline de Vendas">
-      <div className="flex justify-between items-center mb-8">
-        <div className="flex gap-2">
-           <Button variant="outline" className="rounded-full">Todos os Funis</Button>
-           <Button variant="ghost" className="rounded-full">Meus Negócios</Button>
-        </div>
-        <Button className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
-          <Plus className="h-4 w-4" /> Nova Oportunidade
-        </Button>
-      </div>
+      <PageContainer>
+        <PageHeader 
+          title="Pipeline" 
+          description="Gerencie suas oportunidades de negócio."
+        >
+          <div className="flex gap-2">
+            <Button variant="outline" className="rounded-full">Todos os Funis</Button>
+            <Button variant="ghost" className="rounded-full">Meus Negócios</Button>
+          </div>
+          <Button className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
+            <Plus className="h-4 w-4" /> Nova Oportunidade
+          </Button>
+        </PageHeader>
 
       <DndContext
         sensors={sensors}
@@ -311,6 +316,7 @@ export default function CRM() {
         onClose={() => setSelectedDeal(null)} 
         deal={selectedDeal} 
       />
+      </PageContainer>
     </MainLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { MainLayout } from "@/components/layout/MainLayout";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +9,11 @@ import { Building2, Save, Upload } from "lucide-react";
 export default function CompanySettings() {
   return (
     <MainLayout title="Dados da Empresa">
-      <div className="max-w-3xl space-y-6">
+      <PageContainer>
+        <PageHeader 
+          title="Dados da Empresa" 
+          description="Gerencie as informações da sua organização." 
+        />
         <Card>
           <CardHeader>
             <CardTitle>Perfil da Empresa</CardTitle>
@@ -102,7 +107,7 @@ export default function CompanySettings() {
             <Save className="h-4 w-4" /> Salvar Alterações
           </Button>
         </div>
-      </div>
+      </PageContainer>
     </MainLayout>
   );
 }

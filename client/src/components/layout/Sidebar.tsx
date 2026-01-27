@@ -15,30 +15,38 @@ import {
   Shield, 
   CreditCard, 
   LogOut,
-  Settings
+  Settings,
+  Component,
+  PieChart,
+  Landmark,
+  FolderKanban,
+  Tag
 } from "lucide-react";
 
 const menuGroups = [
   {
-    label: null, // Top level, no header
+    label: "Geral",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, href: "/" }
+      { label: "Dashboard", icon: LayoutDashboard, href: "/" },
     ]
   },
   {
-    label: "Financeiro",
+    label: "Cadastros",
+    items: [
+      { label: "Categorias", icon:  Component, href: "/categories" },
+      { label: "Centros", icon: PieChart, href: "/cost-centers" },
+      { label: "Contas", icon: Landmark, href: "/bank-accounts" },
+      { label: "Contatos", icon: Users, href: "/contacts" },
+      { label: "Formas de pagamento", icon: CreditCard, href: "/payment-methods" },
+      { label: "Projetos", icon: FolderKanban, href: "/projects" },
+      { label: "Tags", icon: Tag, href: "/tags" },
+    ]
+  },
+  {
+    label: "Operacional",
     items: [
       { label: "Lançamentos", icon: ArrowRightLeft, href: "/transactions" },
-      { label: "Contas Bancárias", icon: Wallet, href: "/accounts" },
-      { label: "Categorias", icon: Tags, href: "/categories" },
-    ]
-  },
-  {
-    label: "Comercial",
-    items: [
       { label: "Pipeline", icon: Briefcase, href: "/crm" },
-      { label: "Contatos", icon: Users, href: "/contacts" },
-      { label: "Funis", icon: Filter, href: "/pipelines" },
     ]
   },
   {
@@ -54,7 +62,7 @@ const menuGroups = [
     items: [
       { label: "Minha Empresa", icon: Building2, href: "/settings/company" },
       { label: "Usuários", icon: Shield, href: "/settings/users" },
-      { label: "Dados da Conta", icon: CreditCard, href: "/settings/account" },
+      { label: "Dados da Conta", icon: Settings, href: "/settings/account" },
     ]
   }
 ];

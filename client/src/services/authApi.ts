@@ -1,6 +1,7 @@
 import type { LoginRequest, RegisterRequest, AuthResponse, User } from "@/types/auth.types";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
+const envUrl = import.meta.env.VITE_API_URL;
+const API_BASE_URL = typeof envUrl === "string" ? envUrl : "http://localhost:5001";
 
 class AuthApiService {
   private getHeaders(includeAuth = false): HeadersInit {
@@ -34,7 +35,7 @@ class AuthApiService {
   }
 
   async register(email: string, password: string, name?: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/api/register`, {
+    const response = await fetch(`${API_BASE_URL}/api/Authentication/register`, {
       method: "POST",
       headers: this.getHeaders(),
       body: JSON.stringify({ email, password, name } as RegisterRequest),
@@ -47,7 +48,7 @@ class AuthApiService {
   }
 
   async getUserInfo(): Promise<User> {
-    const response = await fetch(`${API_BASE_URL}/api/user/info`, {
+    const response = await fetch(`${API_BASE_URL}/api/Authentication/user-info`, {
       method: "GET",
       headers: this.getHeaders(true),
     });

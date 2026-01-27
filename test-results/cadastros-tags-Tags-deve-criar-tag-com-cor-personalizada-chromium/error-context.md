@@ -1,0 +1,168 @@
+# Page snapshot
+
+```yaml
+- generic:
+  - generic:
+    - list
+    - generic:
+      - complementary:
+        - generic:
+          - generic:
+            - img
+          - generic:
+            - heading [level=1]: Gestão ME
+            - paragraph: Pro
+        - navigation:
+          - generic:
+            - heading [level=4]: Geral
+            - link:
+              - /url: /
+              - generic:
+                - img
+                - text: Dashboard
+          - generic:
+            - heading [level=4]: Cadastros
+            - link:
+              - /url: /categories
+              - generic:
+                - img
+                - text: Categorias
+            - link:
+              - /url: /cost-centers
+              - generic:
+                - img
+                - text: Centros
+            - link:
+              - /url: /bank-accounts
+              - generic:
+                - img
+                - text: Contas
+            - link:
+              - /url: /contacts
+              - generic:
+                - img
+                - text: Contatos
+            - link:
+              - /url: /payment-methods
+              - generic:
+                - img
+                - text: Formas de pagamento
+            - link:
+              - /url: /projects
+              - generic:
+                - img
+                - text: Projetos
+            - link:
+              - /url: /tags
+              - generic:
+                - img
+                - text: Tags
+          - generic:
+            - heading [level=4]: Operacional
+            - link:
+              - /url: /transactions
+              - generic:
+                - img
+                - text: Lançamentos
+            - link:
+              - /url: /crm
+              - generic:
+                - img
+                - text: Pipeline
+          - generic:
+            - heading [level=4]: Relatórios
+            - link:
+              - /url: /reports/cash-flow
+              - generic:
+                - img
+                - text: Fluxo de Caixa
+            - link:
+              - /url: /reports/dre
+              - generic:
+                - img
+                - text: DRE Gerencial
+            - link:
+              - /url: /reports/sales
+              - generic:
+                - img
+                - text: Performance
+          - generic:
+            - heading [level=4]: Configurações
+            - link:
+              - /url: /settings/company
+              - generic:
+                - img
+                - text: Minha Empresa
+            - link:
+              - /url: /settings/users
+              - generic:
+                - img
+                - text: Usuários
+            - link:
+              - /url: /settings/account
+              - generic:
+                - img
+                - text: Dados da Conta
+        - generic:
+          - button:
+            - img
+            - text: Sair
+      - main:
+        - generic:
+          - generic:
+            - heading [level=2]: Tags
+            - paragraph: Bem-vindo de volta, wilson
+          - generic:
+            - generic:
+              - img
+              - textbox:
+                - /placeholder: Buscar...
+            - button:
+              - img
+              - generic: Este Mês
+            - button:
+              - img
+            - generic:
+              - generic:
+                - paragraph: wilson
+                - paragraph: wilson@rasystem.com.br
+              - generic:
+                - img
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - heading [level=2]: Tags
+                  - paragraph: Gerencie etiquetas para organizar lançamentos.
+                - generic:
+                  - button [expanded]:
+                    - img
+                    - text: Nova Tag
+              - generic:
+                - generic:
+                  - generic: Listagem de Tags
+                - generic:
+                  - generic:
+                    - table:
+                      - rowgroup:
+                        - row:
+                          - columnheader: Cor
+                          - columnheader: Nome
+                          - columnheader: Ações
+  - dialog "Nova Tag" [ref=e2]:
+    - heading "Nova Tag" [level=2] [ref=e4]
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - text: Nome
+        - 'textbox "Ex: Importante" [active] [ref=e7]'
+      - generic [ref=e8]:
+        - text: Cor
+        - generic [ref=e9]:
+          - textbox [ref=e10]: "#000000"
+          - textbox [ref=e11]: "#000000"
+      - button "Criar Tag" [ref=e12]
+    - button "Close" [ref=e13]:
+      - img [ref=e14]
+      - generic [ref=e17]: Close
+```
