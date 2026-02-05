@@ -27,7 +27,7 @@ test.describe('Centros de Custo', () => {
     await page.getByRole('button', { name: /criar centro/i }).click();
     
     await expect(page.getByText(/centro de custo criado com sucesso/i).first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Centro de Custo E2E')).toBeVisible();
+    await expect(page.getByText('Centro de Custo E2E').first()).toBeVisible();
   });
 
   test('deve editar centro de custo existente', async ({ page }) => {

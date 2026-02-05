@@ -152,17 +152,69 @@
                           - columnheader: Ações
                       - rowgroup:
                         - row:
-                          - cell: Nenhuma categoria encontrada.
+                          - cell: Categoria Receita E2E
+                          - cell: Receita
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
+                        - row:
+                          - cell: Categoria Despesa E2E
+                          - cell: Despesa
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
+                        - row:
+                          - cell: Categoria Receita E2E
+                          - cell: Receita
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
+                        - row:
+                          - cell: Categoria Despesa E2E
+                          - cell: Despesa
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
+                        - row:
+                          - cell: Categoria Receita E2E
+                          - cell: Receita
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
+                        - row:
+                          - cell: Categoria Receita E2E
+                          - cell: Receita
+                          - cell:
+                            - generic:
+                              - button:
+                                - img
+                              - button:
+                                - img
   - dialog "Nova Categoria" [ref=e2]:
     - heading "Nova Categoria" [level=2] [ref=e4]
     - generic [ref=e5]:
       - generic [ref=e6]:
         - text: Nome
-        - 'textbox "Ex: Vendas de Produtos" [active] [ref=e7]'
+        - 'textbox "Ex: Vendas de Produtos" [ref=e7]': Categoria Despesa E2E
       - generic [ref=e8]:
         - text: Tipo
-        - combobox [ref=e9]:
-          - generic: Receita
+        - combobox [active] [ref=e9]:
+          - generic: Despesa
           - img [ref=e10]
         - combobox [ref=e12]
       - button "Criar Categoria" [ref=e13]

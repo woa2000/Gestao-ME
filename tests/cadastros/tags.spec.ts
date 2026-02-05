@@ -22,7 +22,7 @@ test.describe('Tags', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     
     const dialog = page.getByRole('dialog');
-    const inputs = dialog.locator('input[type="text"]');
+    const inputs = dialog.locator('input');
     
     await inputs.first().fill('Tag Teste E2E');
     
@@ -32,7 +32,7 @@ test.describe('Tags', () => {
     await page.getByRole('button', { name: /criar tag/i }).click();
     
     await expect(page.getByText(/tag criada com sucesso/i).first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Tag Teste E2E')).toBeVisible();
+    await expect(page.getByText('Tag Teste E2E').first()).toBeVisible();
   });
 
   test('deve editar tag existente', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('Tags', () => {
       await expect(page.getByRole('dialog')).toBeVisible();
       
       const dialog = page.getByRole('dialog');
-      await dialog.locator('input[type="text"]').first().fill('Tag Editada E2E');
+      await dialog.locator('input').first().fill('Tag Editada E2E');
       
       await page.getByRole('button', { name: /salvar alterações/i }).click();
       await expect(page.getByText(/tag atualizada com sucesso/i).first()).toBeVisible({ timeout: 10000 });

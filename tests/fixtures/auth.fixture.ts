@@ -10,9 +10,6 @@ const TEST_USER = {
 export const test = base.extend({
   // Autenticar antes de cada teste
   page: async ({ page }, use) => {
-    // Debug console
-    page.on('console', msg => console.log(`[BROWSER]: ${msg.text()}`));
-    
     // Fazer login antes de rodar o teste
     await page.goto('/signin');
     

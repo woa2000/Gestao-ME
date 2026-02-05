@@ -37,7 +37,7 @@ test.describe('Formas de Pagamento', () => {
     await page.getByRole('button', { name: /criar forma/i }).click();
     
     await expect(page.getByText(/forma de pagamento criada com sucesso/i).first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Pix E2E')).toBeVisible();
+    await expect(page.getByText('Pix E2E').first()).toBeVisible();
   });
 
   test('deve criar forma de pagamento tipo Crédito com taxa', async ({ page }) => {

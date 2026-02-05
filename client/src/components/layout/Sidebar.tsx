@@ -20,8 +20,11 @@ import {
   PieChart,
   Landmark,
   FolderKanban,
-  Tag
+  Tag,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
+import { useState } from "react";
 
 const menuGroups = [
   {
@@ -69,6 +72,15 @@ const menuGroups = [
 
 export function Sidebar() {
   const [location] = useLocation();
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
+
+  const toggleGroup = (label: string) => {
+    setCollapsedGroups(prev => 
+      prev.includes(label) 
+        ? prev.filter(l => l !== label)
+        : [...prev, label]
+    );
+  };
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col z-50 overflow-y-auto hidden md:flex">
@@ -88,12 +100,20 @@ export function Sidebar() {
         {menuGroups.map((group, index) => (
           <div key={index} className="space-y-1">
             {group.label && (
-              <h4 className="px-4 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider mb-2 mt-4">
-                {group.label}
-              </h4>
+              <button 
+                onClick={() => toggleGroup(group.label)}
+                className="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider hover:text-sidebar-foreground/60 transition-colors group/label"
+              >
+                <span>{group.label}</span>
+                {collapsedGroups.includes(group.label) ? (
+                  <ChevronRight className="h-3 w-3 opacity-0 group-hover/label:opacity-100 transition-opacity" />
+                ) : (
+                  <ChevronDown className="h-3 w-3 opacity-0 group-hover/label:opacity-100 transition-opacity" />
+                )}
+              </button>
             )}
             
-            {group.items.map((item) => {
+            {!collapsedGroups.includes(group.label) && group.items.map((item) => {
               const isActive = location === item.href;
               return (
                 <Link key={item.href} href={item.href}>

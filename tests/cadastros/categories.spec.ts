@@ -30,22 +30,25 @@ test.describe('Categorias', () => {
     await page.getByRole('button', { name: /criar categoria/i }).click();
     
     await expect(page.getByText(/categoria criada com sucesso/i).first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Categoria Receita E2E')).toBeVisible();
+    await expect(page.getByText('Categoria Receita E2E').first()).toBeVisible();
   });
 
   test('deve criar categoria tipo Despesa', async ({ page }) => {
     await page.getByRole('button', { name: /nova categoria/i }).click();
+    
     await expect(page.getByRole('dialog')).toBeVisible();
     
-    const dialog = page.getByRole('dialog');
-    await dialog.locator('input').first().fill('Categoria Despesa E2E');
+    // Form preenchimento
+    await page.locator('input').first().fill('Categoria Despesa E2E');
     
-    await dialog.getByRole('combobox').click();
+    // Selecionar tipo Despesa
+    await page.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Despesa' }).click();
     
-    await page.getByRole('button', { name: /criar categoria/i }).click();
+    await page.getByRole('button', { name: /criar/i }).click();
     
     await expect(page.getByText(/categoria criada com sucesso/i).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Categoria Despesa E2E').first()).toBeVisible();
   });
 
   test('deve editar categoria existente', async ({ page }) => {
