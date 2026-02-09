@@ -1,5 +1,12 @@
 import { api } from "./api";
 
+// ========== ENUMS DE RECORRÊNCIA ==========
+
+export type PeriodicidadeTipo = "Unica" | "Diaria" | "Semanal" | "Mensal" | "Anual";
+export type TipoRepeticao = "Unica" | "Parcelada" | "Fixa";
+
+// ========== INTERFACES ==========
+
 export interface Transaction {
   id: string;
   contaBancariaId: string;
@@ -22,6 +29,16 @@ export interface Transaction {
   tipo: string;
   conciliado: boolean;
   observacao?: string;
+  // Campos de Recorrência
+  competencia: string;
+  periodicidade: PeriodicidadeTipo;
+  tipoRepeticao: TipoRepeticao;
+  numeroParcelas?: number;
+  parcelaAtual?: number;
+  dataFimRecorrencia?: string;
+  numeroOcorrencias?: number;
+  lancamentoRecorrenteId?: string;
+  recorrenciaAtiva: boolean;
 }
 
 export interface CreateTransactionDto {
@@ -36,6 +53,13 @@ export interface CreateTransactionDto {
   dataVencimento: string;
   tipo: string;
   observacao?: string;
+  // Campos de Recorrência
+  competencia: string;
+  periodicidade: PeriodicidadeTipo;
+  tipoRepeticao: TipoRepeticao;
+  numeroParcelas?: number;
+  dataFimRecorrencia?: string;
+  numeroOcorrencias?: number;
 }
 
 export interface UpdateTransactionDto {
@@ -50,6 +74,10 @@ export interface UpdateTransactionDto {
   dataVencimento: string;
   tipo: string;
   observacao?: string;
+  // Campos de Recorrência
+  competencia: string;
+  periodicidade: PeriodicidadeTipo;
+  tipoRepeticao: TipoRepeticao;
 }
 
 export interface TransactionFilter {
@@ -64,6 +92,13 @@ export interface TransactionFilter {
 export interface LiquidarTransactionDto {
   dataPagamento: string;
 }
+
+export interface EditarSerieDto {
+  editarFuturas: boolean;
+  dadosAtualizados: UpdateTransactionDto;
+}
+
+// ========== API CLIENT ==========
 
 export const transactionsApi = {
   getAll: async (filter?: TransactionFilter) => {
@@ -99,12 +134,32 @@ export const transactionsApi = {
   },
 
   liquidar: async (id: string, data: LiquidarTransactionDto) => {
-    const response = await api.post<any>(`/lancamentos/${id}/liquidar`, data);
+    const response = await api.put<any>(`/lancamentos/${id}/liquidar`, data);
     return response.data.data;
   },
 
   estornar: async (id: string) => {
-    const response = await api.post<any>(`/lancamentos/${id}/estornar`);
+    const response = await api.put<any>(`/lancamentos/${id}/estornar`);
     return response.data.data;
   },
+
+  // ========== ENDPOINTS DE RECORRÊNCIA ==========
+
+  cancelarRecorrencia: async (id: string) => {
+    const response = await api.post<any>(`/lancamentos/${id}/cancelar-recorrencia`);
+    return response.data;
+  },
+
+  editarSerie: async (id: string, data: EditarSerieDto) => {
+    const response = await api.put<any>(`/lancamentos/${id}/editar-serie`, data);
+    return response.data;
+  },
+
+  excluirSerie: async (id: string, excluirFuturas: boolean) => {
+    const response = await api.delete<any>(`/lancamentos/${id}/excluir-serie`, {
+      params: { excluirFuturas }
+    });
+    return response.data;
+  },
 };
+

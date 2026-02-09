@@ -2,6 +2,8 @@ export interface User {
   email: string;
   id: string;
   empresaId?: string | null;
+  nome?: string;
+  avatarUrl?: string | null;
 }
 
 export interface LoginRequest {

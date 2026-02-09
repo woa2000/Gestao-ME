@@ -1,12 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests/e2e',
+  outputDir: './tests/results',
   fullyParallel: false, // Executar sequencialmente para evitar conflitos de dados
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: 'html',
+  reporter: [['html', { outputFolder: './tests/reports' }]],
   
   use: {
     baseURL: 'http://localhost:5002',

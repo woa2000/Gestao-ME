@@ -29,14 +29,22 @@ import {
 import { cn } from "@/lib/utils";
 import { TransactionDetails } from "@/components/transactions/TransactionDetails";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { transactionsApi, Transaction, CreateTransactionDto } from "@/lib/transactionsApi";
-import { contasApi } from "@/lib/contasApi";
-import { categoriasApi } from "@/lib/categoriasApi";
-import { centrosApi } from "@/lib/centrosApi";
+import { 
+  transactionsApi, 
+  Transaction, 
+  CreateTransactionDto,
+  PeriodicidadeTipo,
+  TipoRepeticao
+} from "@/lib/transactionsApi";
+import { contasApi, ContaBancaria } from "@/lib/contasApi";
+import { categoriasApi, Categoria } from "@/lib/categoriasApi";
+import { centrosApi, CentroCusto } from "@/lib/centrosApi";
 import { contatosApi } from "@/services/contatosApi";
-import { paymentMethodsApi } from "@/lib/paymentMethodsApi";
-import { projectsApi } from "@/lib/projectsApi";
+import { paymentMethodsApi, FormaPagamento } from "@/lib/paymentMethodsApi";
+import { projectsApi, Projeto } from "@/lib/projectsApi";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrencyInput } from "@/hooks/useCurrencyInput";
+import { SearchableSelect, SearchableSelectOption } from "@/components/ui/searchable-select";
 import {
   Dialog,
   DialogContent,
@@ -58,6 +66,10 @@ export default function Transactions() {
   const queryClient = useQueryClient();
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [usarDataFim, setUsarDataFim] = useState(true); // true = Data Fim, false = Número de Ocorrências
+  
+  // Currency Input Hook
+  const currencyInput = useCurrencyInput(0);
   
   // Form State
   const [formData, setFormData] = useState<CreateTransactionDto>({
@@ -71,7 +83,14 @@ export default function Transactions() {
     contatoId: "",
     formaPagamentoId: "",
     projetoId: "",
-    observacao: ""
+    observacao: "",
+    // Campos de Recorrência
+    competencia: new Date().toISOString().split('T')[0],
+    periodicidade: "Unica" as PeriodicidadeTipo,
+    tipoRepeticao: "Unica" as TipoRepeticao,
+    numeroParcelas: undefined,
+    dataFimRecorrencia: undefined,
+    numeroOcorrencias: undefined
   });
 
   // Queries
@@ -113,8 +132,17 @@ export default function Transactions() {
       contatoId: "",
       formaPagamentoId: "",
       projetoId: "",
-      observacao: ""
+      observacao: "",
+      // Campos de Recorrência
+      competencia: new Date().toISOString().split('T')[0],
+      periodicidade: "Unica" as PeriodicidadeTipo,
+      tipoRepeticao: "Unica" as TipoRepeticao,
+      numeroParcelas: undefined,
+      dataFimRecorrencia: undefined,
+      numeroOcorrencias: undefined
     });
+    currencyInput.setValue(0);
+    setUsarDataFim(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -124,11 +152,10 @@ export default function Transactions() {
     if (!submitData.centroCustoId) delete submitData.centroCustoId;
     if (!submitData.formaPagamentoId) delete submitData.formaPagamentoId;
     if (!submitData.projetoId) delete submitData.projetoId;
+    if (!submitData.contatoId) delete submitData.contatoId;
     
-    // Ensure value is positive, backend handles sign based on Type? 
-    // Usually frontend sends absolute value and backend/frontend handles display.
-    // Let's assume absolute value for now.
-    submitData.valor = Math.abs(parseFloat(submitData.valor.toString()));
+    // Use currency input numeric value
+    submitData.valor = Math.abs(currencyInput.numericValue);
 
     createMutation.mutate(submitData);
   };
@@ -136,8 +163,8 @@ export default function Transactions() {
   const calculateTotal = (type: string) => {
     if (!transactions) return 0;
     return transactions
-      .filter(t => t.tipo === type)
-      .reduce((acc, curr) => acc + curr.valor, 0);
+      .filter((t: Transaction) => t.tipo === type)
+      .reduce((acc: number, curr: Transaction) => acc + curr.valor, 0);
   };
 
   const totalReceitas = calculateTotal("Receita");
@@ -215,11 +242,9 @@ export default function Transactions() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Valor (R$)</label>
                       <Input
-                        type="number"
-                        step="0.01"
-                        value={formData.valor}
-                        onChange={(e) => setFormData({ ...formData, valor: parseFloat(e.target.value) })}
-                        placeholder="0.00"
+                        value={currencyInput.displayValue}
+                        onChange={currencyInput.handleChange}
+                        placeholder="R$ 0,00"
                         required
                       />
                     </div>
@@ -236,105 +261,81 @@ export default function Transactions() {
 
                      <div className="space-y-2">
                       <label className="text-sm font-medium">Conta Bancária</label>
-                      <Select
+                      <SearchableSelect
+                        options={contas?.map((c: ContaBancaria) => ({ value: c.id, label: c.nome })) || []}
                         value={formData.contaBancariaId}
                         onValueChange={(value) => setFormData({ ...formData, contaBancariaId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {contas?.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione uma conta..."
+                        searchPlaceholder="Buscar conta..."
+                        emptyMessage="Nenhuma conta encontrada."
+                        allowClear={false}
+                      />
                     </div>
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Categoria</label>
-                      <Select
+                      <SearchableSelect
+                        options={categorias?.map((c: Categoria) => ({ value: c.id, label: c.nome })) || []}
                         value={formData.categoriaId}
                         onValueChange={(value) => setFormData({ ...formData, categoriaId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {categorias?.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione uma categoria..."
+                        searchPlaceholder="Buscar categoria..."
+                        emptyMessage="Nenhuma categoria encontrada."
+                        allowClear={false}
+                      />
                     </div>
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Contato (Cliente/Fornecedor)</label>
-                      <Select
+                      <SearchableSelect
+                        options={contatos?.map((c: any) => ({ value: c.id, label: c.nomeFantasia || c.razaoSocial })) || []}
                         value={formData.contatoId}
                         onValueChange={(value) => setFormData({ ...formData, contatoId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {contatos?.map((c: any) => (
-                            <SelectItem key={c.id} value={c.id}>{c.nomeFantasia || c.razaoSocial}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione um contato..."
+                        searchPlaceholder="Buscar contato..."
+                        emptyMessage="Nenhum contato encontrado."
+                        allowClear={true}
+                      />
                     </div>
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Centro de Custo (Opcional)</label>
-                      <Select
+                      <SearchableSelect
+                        options={centros?.map((c: CentroCusto) => ({ value: c.id, label: c.nome })) || []}
                         value={formData.centroCustoId}
                         onValueChange={(value) => setFormData({ ...formData, centroCustoId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {centros?.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione um centro..."
+                        searchPlaceholder="Buscar centro..."
+                        emptyMessage="Nenhum centro encontrado."
+                        allowClear={true}
+                      />
                     </div>
                     
                     {/* New Fields */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Forma de Pagamento (Opcional)</label>
-                      <Select
+                      <SearchableSelect
+                        options={formasPagamento?.map((item: FormaPagamento) => ({ value: item.id, label: item.nome })) || []}
                         value={formData.formaPagamentoId}
                         onValueChange={(value) => setFormData({ ...formData, formaPagamentoId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {formasPagamento?.map((item) => (
-                            <SelectItem key={item.id} value={item.id}>{item.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione uma forma..."
+                        searchPlaceholder="Buscar forma de pagamento..."
+                        emptyMessage="Nenhuma forma encontrada."
+                        allowClear={true}
+                      />
                     </div>
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Projeto (Opcional)</label>
-                      <Select
+                      <SearchableSelect
+                        options={projetos?.map((item: Projeto) => ({ value: item.id, label: item.nome })) || []}
                         value={formData.projetoId}
                         onValueChange={(value) => setFormData({ ...formData, projetoId: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                           {projetos?.map((item) => (
-                            <SelectItem key={item.id} value={item.id}>{item.nome}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Selecione um projeto..."
+                        searchPlaceholder="Buscar projeto..."
+                        emptyMessage="Nenhum projeto encontrado."
+                        allowClear={true}
+                      />
                     </div>
 
                     <div className="space-y-2 col-span-2">
@@ -345,6 +346,186 @@ export default function Transactions() {
                         placeholder="Detalhes adicionais..."
                       />
                     </div>
+
+                    {/* ========== CAMPOS DE RECORRÊNCIA ========== */}
+
+                    <div className="col-span-2 border-t pt-4 mt-2">
+                      <h3 className="text-sm font-semibold text-foreground mb-3">🔄 Configuração de Recorrência</h3>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Competência *</label>
+                      <Input
+                        type="date"
+                        value={formData.competencia}
+                        onChange={(e) => setFormData({ ...formData, competencia: e.target.value })}
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">Mês/ano de referência contábil</p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Tipo de Repetição</label>
+                      <Select 
+                        value={formData.tipoRepeticao}
+                        onValueChange={(value) => {
+                          const newTipoRepeticao = value as TipoRepeticao;
+                          setFormData({ 
+                            ...formData, 
+                            tipoRepeticao: newTipoRepeticao,
+                            // Limpar campos condicionais
+                            numeroParcelas: undefined,
+                            dataFimRecorrencia: undefined,
+                            numeroOcorrencias: undefined,
+                            periodicidade: newTipoRepeticao === "Unica" ? "Unica" : formData.periodicidade
+                          });
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Unica">Única (sem repetição)</SelectItem>
+                          <SelectItem value="Parcelada">Parcelada (divide em N vezes)</SelectItem>
+                          <SelectItem value="Fixa">Fixa (recorrência contínua)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {formData.tipoRepeticao !== "Unica" && (
+                      <div className="space-y-2 col-span-2">
+                        <label className="text-sm font-medium">Periodicidade</label>
+                        <Select 
+                          value={formData.periodicidade}
+                          onValueChange={(value) => setFormData({ ...formData, periodicidade: value as PeriodicidadeTipo })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Unica">Única</SelectItem>
+                            <SelectItem value="Diaria">Diária (apenas dias úteis)</SelectItem>
+                            <SelectItem value="Semanal">Semanal</SelectItem>
+                            <SelectItem value="Mensal">Mensal</SelectItem>
+                            <SelectItem value="Anual">Anual</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    {formData.tipoRepeticao === "Parcelada" && (
+                      <div className="space-y-2 col-span-2">
+                        <label className="text-sm font-medium">Número de Parcelas *</label>
+                        <Input
+                          type="number"
+                          min="2"
+                          value={formData.numeroParcelas || ''}
+                          onChange={(e) => setFormData({ ...formData, numeroParcelas: parseInt(e.target.value) || undefined })}
+                          placeholder="Ex: 12"
+                          required
+                        />
+                        {formData.numeroParcelas && currencyInput.numericValue > 0 && (
+                          <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                            <p className="text-sm text-blue-900 font-medium">
+                              📦 {formData.numeroParcelas} parcelas de{' '}
+                              {new Intl.NumberFormat('pt-BR', { 
+                                style: 'currency', 
+                                currency: 'BRL' 
+                              }).format(currencyInput.numericValue / formData.numeroParcelas)}
+                            </p>
+                            <p className="text-xs text-blue-700 mt-1">
+                              As parcelas serão criadas automaticamente com vencimento mensal
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {formData.tipoRepeticao === "Fixa" && (
+                      <>
+                        <div className="col-span-2 flex gap-2">
+                          <Button 
+                            type="button"
+                            variant={usarDataFim ? 'default' : 'outline'}
+                            onClick={() => {
+                              setUsarDataFim(true);
+                              setFormData({ ...formData, numeroOcorrencias: undefined });
+                            }}
+                            className="flex-1"
+                          >
+                            📅 Data Fim
+                          </Button>
+                          <Button 
+                            type="button"
+                            variant={!usarDataFim ? 'default' : 'outline'}
+                            onClick={() => {
+                              setUsarDataFim(false);
+                              setFormData({ ...formData, dataFimRecorrencia: undefined });
+                            }}
+                            className="flex-1"
+                          >
+                            🔢 Número de Ocorrências
+                          </Button>
+                        </div>
+
+                        {usarDataFim ? (
+                          <div className="space-y-2 col-span-2">
+                            <label className="text-sm font-medium">Data Fim *</label>
+                            <Input
+                              type="date"
+                              value={formData.dataFimRecorrencia || ''}
+                              onChange={(e) => setFormData({ ...formData, dataFimRecorrencia: e.target.value })}
+                              min={formData.dataVencimento}
+                              required
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Lançamentos serão criados automaticamente até esta data
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2 col-span-2">
+                            <label className="text-sm font-medium">Número de Ocorrências *</label>
+                            <Input
+                              type="number"
+                              min="1"
+                              max="999"
+                              value={formData.numeroOcorrencias || ''}
+                              onChange={(e) => setFormData({ ...formData, numeroOcorrencias: parseInt(e.target.value) || undefined })}
+                              placeholder="Ex: 12"
+                              required
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Quantas vezes este lançamento deve se repetir?
+                            </p>
+                          </div>
+                        )}
+
+                        {formData.periodicidade && formData.periodicidade !== "Unica" && (
+                          <div className="col-span-2">
+                            <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                              <p className="text-sm text-purple-900 font-medium">
+                                🔄 Este lançamento se repetirá: <strong>{formData.periodicidade.toLowerCase()}</strong>
+                              </p>
+                              {formData.periodicidade === "Diaria" && (
+                                <p className="text-xs text-purple-700 mt-1">
+                                  Apenas em dias úteis (segunda a sexta-feira)
+                                </p>
+                              )}
+                              {formData.periodicidade === "Mensal" && (
+                                <p className="text-xs text-purple-700 mt-1">
+                                  Sempre no mesmo dia do mês
+                                </p>
+                              )}
+                              {formData.periodicidade === "Anual" && (
+                                <p className="text-xs text-purple-700 mt-1">
+                                  Sempre no mesmo dia e mês de cada ano
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
 
                   </div>
                   <Button type="submit" className="w-full" disabled={createMutation.isPending}>
@@ -419,7 +600,7 @@ export default function Transactions() {
               <TableHead className="w-[300px]">Descrição</TableHead>
               <TableHead>Categoria</TableHead>
               <TableHead>Conta</TableHead>
-              <TableHead>Projeto</TableHead>
+              <TableHead>Competência</TableHead>
               <TableHead>Vencimento</TableHead>
               <TableHead>Pagamento</TableHead>
               <TableHead>Status</TableHead>
@@ -428,7 +609,7 @@ export default function Transactions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions?.map((t) => (
+            {transactions?.map((t: Transaction) => (
               <TableRow 
                 key={t.id} 
                 className="hover:bg-secondary/30 transition-colors cursor-pointer"
@@ -444,21 +625,44 @@ export default function Transactions() {
                     )}>
                       {t.tipo === "Receita" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                     </div>
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <div className="truncate">{t.descricao}</div>
-                      <div className="text-xs text-muted-foreground truncate max-w-[200px]">{t.contatoNome}</div>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        {t.contatoNome && (
+                          <div className="text-xs text-muted-foreground truncate max-w-[150px]">
+                            {t.contatoNome}
+                          </div>
+                        )}
+                        {/* Badge Parcelado */}
+                        {t.tipoRepeticao === "Parcelada" && t.parcelaAtual && t.numeroParcelas && (
+                          <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                            📦 {t.parcelaAtual}/{t.numeroParcelas}
+                          </Badge>
+                        )}
+                        {/* Badge Recorrente */}
+                        {t.tipoRepeticao === "Fixa" && t.recorrenciaAtiva && (
+                          <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+                            🔄 Recorrente
+                          </Badge>
+                        )}
+                        {/* Badge Projeto */}
+                        {t.projetoNome && (
+                          <Badge variant="outline" className="text-xs">
+                            <FolderKanban className="h-3 w-3 mr-1" />
+                            {t.projetoNome}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>{t.categoriaNome}</TableCell>
                 <TableCell className="text-muted-foreground">{t.contaBancariaNome}</TableCell>
                 <TableCell>
-                  {t.projetoNome && (
-                    <div className="flex items-center gap-1 text-xs bg-muted px-2 py-1 rounded">
-                      <FolderKanban className="h-3 w-3" />
-                      {t.projetoNome}
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1 text-xs">
+                    <Calendar className="h-3 w-3 text-muted-foreground" />
+                    {new Date(t.competencia).toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' })}
+                  </div>
                 </TableCell>
                 <TableCell>{new Date(t.dataVencimento).toLocaleDateString()}</TableCell>
                 <TableCell>

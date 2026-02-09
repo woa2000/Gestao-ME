@@ -106,9 +106,9 @@ export function Sidebar() {
               >
                 <span>{group.label}</span>
                 {collapsedGroups.includes(group.label) ? (
-                  <ChevronRight className="h-3 w-3 opacity-0 group-hover/label:opacity-100 transition-opacity" />
+                  <ChevronRight className="h-3 w-3 transition-opacity" />
                 ) : (
-                  <ChevronDown className="h-3 w-3 opacity-0 group-hover/label:opacity-100 transition-opacity" />
+                  <ChevronDown className="h-3 w-3 transition-opacity" />
                 )}
               </button>
             )}

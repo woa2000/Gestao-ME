@@ -1,6 +1,39 @@
+# Dependencies
 node_modules
+
+# Build output
 dist
+
+# OS files
 .DS_Store
+
+# Server public (generated)
 server/public
+
+# Vite
 vite.config.ts.*
+
+# Archives
 *.tar.gz
+
+# Test artifacts
+tests/reports
+tests/results
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Replit (if not using)
+# .replit
+
+# Logs
+*.log
+npm-debug.log*

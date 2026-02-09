@@ -1,6 +1,8 @@
 import { Search, Bell, Calendar, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useQuery } from "@tanstack/react-query";
+import { usersApi } from "@/lib/usersApi";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
-import userAvatar from "@assets/generated_images/professional_headshot_of_a_business_user.png";
 
 export function Header({ title }: { title: string }) {
   const { user, logout } = useAuth();
@@ -22,11 +23,24 @@ export function Header({ title }: { title: string }) {
     setLocation("/signin");
   };
 
-  const userInitials = user?.email 
-    ? user.email.substring(0, 2).toUpperCase() 
-    : "??";
+  const { data: userData } = useQuery({
+    queryKey: ["me"],
+    queryFn: usersApi.getMe,
+    enabled: !!user,
+  });
 
-  const userName = user?.email?.split("@")[0] || "Usuário";
+  const currentUser = userData || user;
+  
+  const userInitials = currentUser?.nome 
+    ? currentUser.nome.substring(0, 2).toUpperCase() 
+    : (currentUser?.email?.substring(0, 2).toUpperCase() || "??");
+
+  const userName = currentUser?.nome || currentUser?.email?.split("@")[0] || "Usuário";
+  
+  const apiUrl = import.meta.env.VITE_API_URL || "";
+  const avatarUrl = currentUser?.avatarUrl 
+    ? (currentUser.avatarUrl.startsWith("http") ? currentUser.avatarUrl : `${apiUrl}${currentUser.avatarUrl}`)
+    : undefined;
 
   return (
     <header className="h-20 px-8 border-b bg-background/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between">
@@ -68,14 +82,14 @@ export function Header({ title }: { title: string }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Avatar className="h-10 w-10 border-2 border-background ring-2 ring-border/50 cursor-pointer hover:ring-accent/50 transition-all">
-                <AvatarImage src={userAvatar} alt={userName} />
+                <AvatarImage src={avatarUrl} alt={userName} />
                 <AvatarFallback>{userInitials}</AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLocation("/settings/account")}>
                 <User className="mr-2 h-4 w-4" />
                 <span>Perfil</span>
               </DropdownMenuItem>

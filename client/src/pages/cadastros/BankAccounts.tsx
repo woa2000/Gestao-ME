@@ -210,65 +210,93 @@ export default function BankAccounts() {
         </Dialog>
       </PageHeader>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {contas?.map((conta) => (
-          <Card key={conta.id} className="relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 flex gap-2">
-               <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 hover:bg-muted"
-                  onClick={() => handleEdit(conta)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                  onClick={() => handleDelete(conta.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-            </div>
-            <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary transform transition-transform hover:scale-105">
-                <Building2 className="h-6 w-6" />
-              </div>
-              <div className="ml-4 space-y-1">
-                <CardTitle className="text-lg font-bold">{conta.nome}</CardTitle>
-                <p className="text-xs text-muted-foreground">{conta.banco}</p>
-              </div>
-            </CardHeader>
-            <CardContent className="mt-4">
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Agência:</span>
-                  <span className="font-medium">{conta.agencia}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Conta:</span>
-                  <span className="font-medium">{conta.conta}</span>
-                </div>
-                <div className="pt-4 border-t mt-4">
-                  <div className="flex justify-between items-end">
-                    <span className="text-sm text-muted-foreground">Saldo Inicial</span>
-                    <span className="text-lg font-bold text-green-600">
-                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(conta.saldoInicial)}
-                    </span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {contas?.map((conta: ContaBancaria) => {
+          // Cores dinâmicas baseadas no banco
+          const getBankColor = (banco: string) => {
+            const colors: Record<string, string> = {
+              'Inter': 'bg-orange-500',
+              'Itaú': 'bg-blue-600',
+              'Nubank': 'bg-purple-600',
+              'Santander': 'bg-red-600',
+              'Bradesco': 'bg-red-700',
+              'Caixa': 'bg-sky-600',
+              'BB': 'bg-yellow-500',
+              'Banco do Brasil': 'bg-yellow-500',
+            };
+            return colors[banco] || 'bg-slate-600';
+          };
+
+          return (
+            <Card key={conta.id} className="group hover:shadow-md transition-all cursor-pointer border-border/50">
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-md ${getBankColor(conta.banco)}`}>
+                      <Building2 className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-lg">{conta.nome}</h3>
+                      <p className="text-sm text-muted-foreground">{conta.banco}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleEdit(conta)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                      onClick={() => handleDelete(conta.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        
-        {contas?.length === 0 && (
-          <div className="col-span-3 text-center py-12 text-muted-foreground border rounded-lg border-dashed">
-            Nenhuma conta bancária cadastrada.
+
+                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+                  <span>Ag: <span className="font-medium text-foreground">{conta.agencia}</span></span>
+                  <span>•</span>
+                  <span>Conta: <span className="font-medium text-foreground">{conta.conta}</span></span>
+                </div>
+
+                <div className="flex items-end justify-between pt-4 border-t border-border/50">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Saldo Inicial</p>
+                    <p className={`text-xl font-bold font-heading ${conta.saldoInicial < 0 ? 'text-red-600' : 'text-foreground'}`}>
+                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Math.abs(conta.saldoInicial))}
+                      {conta.saldoInicial < 0 && <span className="text-sm ml-1">(Devedor)</span>}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+
+        {/* Add New Card Placeholder */}
+        <div 
+          className="border-2 border-dashed border-border/50 rounded-xl flex flex-col items-center justify-center gap-4 p-6 cursor-pointer hover:bg-secondary/30 hover:border-primary/30 transition-all min-h-[200px]"
+          onClick={() => setIsDialogOpen(true)}
+        >
+          <div className="h-12 w-12 rounded-full bg-secondary flex items-center justify-center">
+            <Plus className="h-6 w-6 text-muted-foreground" />
           </div>
-        )}
+          <p className="font-medium text-muted-foreground">Adicionar Nova Conta</p>
+        </div>
       </div>
+
+      {contas?.length === 0 && (
+        <div className="text-center py-12 text-muted-foreground border rounded-lg border-dashed">
+          Nenhuma conta bancária cadastrada.
+        </div>
+      )}
       </PageContainer>
     </MainLayout>
   );
