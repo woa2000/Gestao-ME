@@ -10,6 +10,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import CRM from "@/pages/CRM";
 import Transactions from "@/pages/Transactions";
+import ContasAPagarReceber from "@/pages/ContasAPagarReceber";
 import Contacts from "@/pages/Contacts";
 import Onboarding from "@/pages/Onboarding";
 import SignIn from "@/pages/SignIn";
@@ -55,6 +56,12 @@ function Router() {
       <Route path="/transactions">
         <ProtectedRoute>
           <Transactions />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/accounts-payable">
+        <ProtectedRoute>
+          <ContasAPagarReceber />
         </ProtectedRoute>
       </Route>
       

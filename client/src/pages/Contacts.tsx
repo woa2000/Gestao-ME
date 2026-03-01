@@ -35,7 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { cn } from "@/lib/utils";
 import { useContatos } from "@/hooks/useContatos";
 import { ContatoForm } from "@/components/contatos/ContatoForm";
@@ -134,32 +134,30 @@ export default function Contacts() {
         </PageHeader>
 
         {/* Search Bar */}
-        <div className="flex mb-6 max-w-md relative">
+        <div className="flex mb-4 max-w-md relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Buscar por nome, empresa ou email..." 
-            className="pl-10 h-10 bg-background"
+            className="pl-10 bg-card border-border/50"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle>Listagem de Contatos</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden">
             {loading && contatos.length === 0 ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
             ) : error ? (
-              <div className="bg-destructive/10 text-destructive p-4 rounded-lg mb-6">
-                {error}
+              <div className="px-5 py-4">
+                <div className="bg-destructive/10 text-destructive p-4 rounded-lg">
+                  {error}
+                </div>
               </div>
             ) : (
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-secondary/50">
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Contato</TableHead>
@@ -261,8 +259,7 @@ export default function Contacts() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+        </div>
 
         {/* Form Modal */}
         <ContatoForm 

@@ -184,7 +184,9 @@ export default function Projects() {
                       <SelectValue placeholder="Selecione um cliente" />
                     </SelectTrigger>
                     <SelectContent>
-                      {contatos?.map((contato: any) => (
+                      {contatos
+                        ?.filter((contato: any) => typeof contato.id === "string" && contato.id.trim() !== "")
+                        .map((contato: any) => (
                         <SelectItem key={contato.id} value={contato.id}>
                           {contato.nomeFantasia || contato.razaoSocial || "Sem nome"}
                         </SelectItem>

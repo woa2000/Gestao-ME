@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,7 +29,10 @@ import {
   Tag,
   Trash2,
   StopCircle,
-  X
+  X,
+  CheckCircle,
+  RotateCcw,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Transaction } from "@/lib/transactionsApi";
@@ -48,7 +52,9 @@ export function TransactionDetails({ isOpen, onClose, transaction }: Transaction
   const queryClient = useQueryClient();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showLiquidarDialog, setShowLiquidarDialog] = useState(false);
   const [deleteAllFuture, setDeleteAllFuture] = useState(false);
+  const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().split('T')[0]);
 
   // Mutations
   const cancelRecorrenciaMutation = useMutation({
@@ -61,6 +67,32 @@ export function TransactionDetails({ isOpen, onClose, transaction }: Transaction
     },
     onError: () => {
       toast({ title: "Erro", description: "Falha ao cancelar recorrência.", variant: "destructive" });
+    },
+  });
+
+  const liquidarMutation = useMutation({
+    mutationFn: ({ id, date }: { id: string; date: string }) =>
+      transactionsApi.liquidar(id, { dataPagamento: date }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      toast({ title: "Sucesso", description: "Lançamento baixado com sucesso!" });
+      setShowLiquidarDialog(false);
+      onClose();
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao baixar lançamento.", variant: "destructive" });
+    },
+  });
+
+  const estornarMutation = useMutation({
+    mutationFn: transactionsApi.estornar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      toast({ title: "Sucesso", description: "Lançamento estornado!" });
+      onClose();
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao estornar lançamento.", variant: "destructive" });
     },
   });
 
@@ -242,6 +274,36 @@ export function TransactionDetails({ isOpen, onClose, transaction }: Transaction
 
           <SheetFooter className="mt-8 gap-2">
             <div className="flex flex-col w-full gap-2">
+              {/* Baixar button for pending transactions */}
+              {transaction.status === "Pendente" && (
+                <Button
+                  className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white"
+                  onClick={() => {
+                    setDataPagamento(new Date().toISOString().split('T')[0]);
+                    setShowLiquidarDialog(true);
+                  }}
+                >
+                  <CheckCircle className="h-4 w-4" /> Baixar Lançamento
+                </Button>
+              )}
+
+              {/* Estornar button for paid transactions */}
+              {(transaction.status === "Pago" || transaction.status === "Recebido") && (
+                <Button
+                  variant="outline"
+                  className="w-full gap-2 text-orange-600 border-orange-200 hover:bg-orange-50"
+                  disabled={estornarMutation.isPending}
+                  onClick={() => estornarMutation.mutate(transaction.id)}
+                >
+                  {estornarMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RotateCcw className="h-4 w-4" />
+                  )}
+                  Estornar Pagamento
+                </Button>
+              )}
+
               {temRecorrenciaAtiva && (
                 <Button 
                   variant="outline" 
@@ -275,6 +337,40 @@ export function TransactionDetails({ isOpen, onClose, transaction }: Transaction
           </SheetFooter>
         </SheetContent>
       </Sheet>
+
+      {/* Dialog Baixar (Liquidar) */}
+      <AlertDialog open={showLiquidarDialog} onOpenChange={setShowLiquidarDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Baixar Lançamento</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirme a data de pagamento para registrar a baixa deste lançamento.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-4">
+            <label className="text-sm font-medium mb-2 block">Data de Pagamento</label>
+            <Input
+              type="date"
+              value={dataPagamento}
+              onChange={(e) => setDataPagamento(e.target.value)}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => liquidarMutation.mutate({ id: transaction.id, date: dataPagamento })}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {liquidarMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <CheckCircle className="h-4 w-4 mr-2" />
+              )}
+              Confirmar Baixa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Dialog Cancelar Recorrência */}
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>

@@ -7,6 +7,21 @@ import type {
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
+type DocumentoLookupResult = {
+  razaoSocial?: string;
+  nomeFantasia?: string;
+  email?: string;
+  telefone1?: string;
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  uf?: string;
+  dataFundacao?: string;
+};
+
 class ContatosApiService {
   private getHeaders(): HeadersInit {
     const headers: HeadersInit = {
@@ -118,6 +133,29 @@ class ContatosApiService {
     } catch {
       return null;
     }
+  }
+
+  async fetchPessoaByDocumento(
+    tipoPessoa: "PF" | "PJ",
+    documento: string
+  ): Promise<DocumentoLookupResult | null> {
+    const response = await fetch(`${API_BASE_URL}/api/contatos/consultar-documento`, {
+      method: "POST",
+      headers: this.getHeaders(),
+      body: JSON.stringify({
+        tipoPessoa,
+        documento,
+      }),
+    });
+
+    const errorPayload = await response.json().catch(() => null);
+    if (!response.ok) {
+      const firstError = Array.isArray(errorPayload?.errors) ? errorPayload.errors[0] : null;
+      throw new Error(firstError || "Não foi possível consultar os dados do documento.");
+    }
+
+    const result = errorPayload as ApiResponse<DocumentoLookupResult>;
+    return result.data || null;
   }
 }
 

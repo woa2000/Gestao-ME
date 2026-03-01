@@ -4,10 +4,8 @@ import {
   LayoutDashboard, 
   ArrowRightLeft, 
   Wallet, 
-  Tags, 
   Briefcase, 
   Users, 
-  Filter, 
   TrendingUp, 
   FileText, 
   BarChart, 
@@ -26,30 +24,44 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-const menuGroups = [
+type MenuItem = {
+  label: string;
+  icon: React.ElementType;
+  href: string;
+};
+
+type MenuGroup = {
+  label: string;
+  sectionHeader?: string;
+  items: MenuItem[];
+};
+
+const menuGroups: MenuGroup[] = [
   {
     label: "Geral",
     items: [
       { label: "Dashboard", icon: LayoutDashboard, href: "/" },
+      { label: "Contatos", icon: Users, href: "/contacts" },
+    ]
+  },
+
+  // ── FINANCEIRO ──────────────────────────────
+  {
+    sectionHeader: "Financeiro",
+    label: "Operacional",
+    items: [
+      { label: "Lançamentos", icon: ArrowRightLeft, href: "/transactions" },
+      { label: "A Pagar / A Receber", icon: Wallet, href: "/accounts-payable" },
     ]
   },
   {
     label: "Cadastros",
     items: [
-      { label: "Categorias", icon:  Component, href: "/categories" },
-      { label: "Centros", icon: PieChart, href: "/cost-centers" },
-      { label: "Contas", icon: Landmark, href: "/bank-accounts" },
-      { label: "Contatos", icon: Users, href: "/contacts" },
-      { label: "Formas de pagamento", icon: CreditCard, href: "/payment-methods" },
-      { label: "Projetos", icon: FolderKanban, href: "/projects" },
+      { label: "Contas Bancárias", icon: Landmark, href: "/bank-accounts" },
+      { label: "Categorias", icon: Component, href: "/categories" },
+      { label: "Centros de Custo", icon: PieChart, href: "/cost-centers" },
+      { label: "Formas de Pagamento", icon: CreditCard, href: "/payment-methods" },
       { label: "Tags", icon: Tag, href: "/tags" },
-    ]
-  },
-  {
-    label: "Operacional",
-    items: [
-      { label: "Lançamentos", icon: ArrowRightLeft, href: "/transactions" },
-      { label: "Pipeline", icon: Briefcase, href: "/crm" },
     ]
   },
   {
@@ -57,10 +69,28 @@ const menuGroups = [
     items: [
       { label: "Fluxo de Caixa", icon: TrendingUp, href: "/reports/cash-flow" },
       { label: "DRE Gerencial", icon: FileText, href: "/reports/dre" },
-      { label: "Performance", icon: BarChart, href: "/reports/sales" },
+    ]
+  },
+
+  // ── COMERCIAL ───────────────────────────────
+  {
+    sectionHeader: "Comercial",
+    label: "CRM",
+    items: [
+      { label: "Pipeline", icon: Briefcase, href: "/crm" },
+      { label: "Projetos", icon: FolderKanban, href: "/projects" },
     ]
   },
   {
+    label: "Análises",
+    items: [
+      { label: "Performance", icon: BarChart, href: "/reports/sales" },
+    ]
+  },
+
+  // ── SISTEMA ─────────────────────────────────
+  {
+    sectionHeader: "Sistema",
     label: "Configurações",
     items: [
       { label: "Minha Empresa", icon: Building2, href: "/settings/company" },
@@ -96,46 +126,59 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-4 pb-6 space-y-6">
+      <nav className="flex-1 px-4 pb-6 space-y-1">
         {menuGroups.map((group, index) => (
-          <div key={index} className="space-y-1">
-            {group.label && (
-              <button 
-                onClick={() => toggleGroup(group.label)}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider hover:text-sidebar-foreground/60 transition-colors group/label"
-              >
-                <span>{group.label}</span>
-                {collapsedGroups.includes(group.label) ? (
-                  <ChevronRight className="h-3 w-3 transition-opacity" />
-                ) : (
-                  <ChevronDown className="h-3 w-3 transition-opacity" />
-                )}
-              </button>
+          <div key={index}>
+            {/* Section header divider */}
+            {group.sectionHeader && (
+              <div className="flex items-center gap-2 pt-5 pb-2 px-1">
+                <div className="h-px flex-1 bg-sidebar-border/60" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40 shrink-0">
+                  {group.sectionHeader}
+                </span>
+                <div className="h-px flex-1 bg-sidebar-border/60" />
+              </div>
             )}
-            
-            {!collapsedGroups.includes(group.label) && group.items.map((item) => {
-              const isActive = location === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className={cn(
-                      "flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer",
-                      isActive 
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
-                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/10 hover:text-sidebar-foreground"
-                    )}
-                  >
-                    <item.icon 
+
+            <div className={cn("space-y-1", !group.sectionHeader && index > 0 && "mt-5")}>
+              {group.label && (
+                <button 
+                  onClick={() => toggleGroup(group.label)}
+                  className="w-full flex items-center justify-between px-4 py-1.5 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider hover:text-sidebar-foreground/60 transition-colors group/label"
+                >
+                  <span>{group.label}</span>
+                  {collapsedGroups.includes(group.label) ? (
+                    <ChevronRight className="h-3 w-3 transition-opacity" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3 transition-opacity" />
+                  )}
+                </button>
+              )}
+              
+              {!collapsedGroups.includes(group.label) && group.items.map((item) => {
+                const isActive = location === item.href;
+                return (
+                  <Link key={item.href} href={item.href}>
+                    <div
                       className={cn(
-                        "h-4.5 w-4.5 transition-colors",
-                        isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground"
-                      )} 
-                    />
-                    {item.label}
-                  </div>
-                </Link>
-              );
-            })}
+                        "flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group cursor-pointer",
+                        isActive 
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
+                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent/10 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      <item.icon 
+                        className={cn(
+                          "h-4.5 w-4.5 transition-colors",
+                          isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground"
+                        )} 
+                      />
+                      {item.label}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         ))}
       </nav>
