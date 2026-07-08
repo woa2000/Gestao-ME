@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Wallet, ArrowRight, Loader2, Check } from "lucide-react";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -219,8 +218,6 @@ export default function SignUp() {
               )}
             </Button>
           </form>
-
-          <OAuthButtons />
 
           <div className="text-center text-sm">
             <span className="text-muted-foreground">Já tem uma conta? </span>

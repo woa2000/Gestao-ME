@@ -1,109 +1,145 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { CashFlowChart } from "@/components/dashboard/CashFlowChart";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { Button } from "@/components/ui/button";
-import { Wallet, ArrowUpRight, ArrowDownLeft, TrendingUp, Plus, AlertCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Wallet,
+  ArrowUpRight,
+  ArrowDownLeft,
+  TrendingUp,
+  Plus,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
+import { dashboardApi } from "@/lib/dashboardApi";
+import { formatBRL } from "@/lib/format";
 
-// Types matching backend DTO
-interface FinancialSummary {
-  totalBalance: number;
-  receivablesToday: number;
-  payablesToday: number;
-  overdueBillsValue: number;
-  overdueBillsCount: number;
-}
-
+/**
+ * RF-072 — Dashboard Executivo: Saldo Hoje, A Receber, A Pagar e Projeção D+30
+ * (real + pendente + pipeline ponderado), com gráfico Realizado vs Projetado.
+ */
 export function FinancialDashboardView() {
-  const [summary, setSummary] = useState<FinancialSummary | null>(null);
+  const { data: summary, isLoading: loadingSummary } = useQuery({
+    queryKey: ["dashboard-financial-summary"],
+    queryFn: dashboardApi.getFinancialSummary,
+  });
 
-  // Mock fetch for now until API is connected
-  useEffect(() => {
-    // In real implementation: fetch('/api/dashboard/financial/summary')...
-    setSummary({
-      totalBalance: 142350.00,
-      receivablesToday: 45200.00,
-      payablesToday: 22150.00,
-      overdueBillsValue: 1500.00,
-      overdueBillsCount: 2
-    });
-  }, []);
+  const { data: cashFlow = [], isLoading: loadingCashFlow } = useQuery({
+    queryKey: ["dashboard-cash-flow"],
+    queryFn: () => {
+      const start = new Date();
+      const end = new Date();
+      end.setDate(end.getDate() + 30);
+      return dashboardApi.getCashFlow(start, end);
+    },
+  });
 
-  if (!summary) return <div>Carregando...</div>;
+  if (loadingSummary || !summary) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <>
-      {/* Top Stats Grid */}
+      {/* Cards executivos (RF-072) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <MetricCard 
-          title="Saldo Total" 
-          value={`R$ ${summary.totalBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} 
+        <MetricCard
+          title="Saldo Hoje"
+          value={formatBRL(summary.totalBalance)}
           icon={Wallet}
           variant="dark"
-          className="col-span-1 md:col-span-2"
-          trend={{ value: 12, isPositive: true, label: "vs mês anterior" }}
         />
-        <MetricCard 
-          title="Entradas Hoje" 
-          value={`R$ ${summary.receivablesToday.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} 
+        <MetricCard
+          title="A Receber (30d)"
+          value={formatBRL(summary.receivablesNext30)}
           icon={ArrowDownLeft}
-          trend={{ value: 8, isPositive: true, label: "vs média diária" }}
         />
-        <MetricCard 
-          title="Saídas Hoje" 
-          value={`R$ ${summary.payablesToday.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} 
+        <MetricCard
+          title="A Pagar (30d)"
+          value={formatBRL(summary.payablesNext30)}
           icon={ArrowUpRight}
-          trend={{ value: 2, isPositive: false, label: "dentro do previsto" }}
+        />
+        <MetricCard
+          title="Projeção D+30"
+          value={formatBRL(summary.projectionD30)}
+          subtitle={
+            summary.pipelineWeightedNext30 > 0
+              ? `Inclui ${formatBRL(summary.pipelineWeightedNext30)} do pipeline`
+              : undefined
+          }
+          icon={TrendingUp}
+          trend={{
+            value:
+              summary.totalBalance !== 0
+                ? Math.round(
+                    ((summary.projectionD30 - summary.totalBalance) /
+                      Math.abs(summary.totalBalance)) *
+                      100,
+                  )
+                : 0,
+            isPositive: summary.projectionD30 >= summary.totalBalance,
+            label: "vs saldo",
+          }}
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Chart Section */}
+        {/* Gráfico de projeção */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-card rounded-3xl p-8 border border-border/50 shadow-sm">
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h3 className="text-lg font-bold font-heading flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-accent" />
-                  Projeção de Caixa
+                  Projeção de Caixa — Próximos 30 dias
                 </h3>
-                <p className="text-sm text-muted-foreground mt-1">Realizado vs Projetado</p>
-              </div>
-              <div className="flex gap-2">
-                <select className="bg-secondary border-none text-sm rounded-lg px-3 py-2 outline-none cursor-pointer hover:bg-secondary/80 transition-colors">
-                  <option>Este Mês</option>
-                  <option>Próximos 30 dias</option>
-                </select>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Realizado vs Projetado (pendentes + pipeline ponderado)
+                </p>
               </div>
             </div>
-            
-            <CashFlowChart />
-          </div>
-          
-          {/* Quick Actions / Operational Lists */}
-          <div className="grid grid-cols-1 gap-6">
-            {summary.overdueBillsCount > 0 && (
-              <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-3xl p-6 flex items-start gap-4">
-                <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-xl text-red-600 dark:text-red-400">
-                  <AlertCircle className="h-6 w-6" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="text-lg font-bold font-heading text-red-900 dark:text-red-100">
-                    Contas Vencidas ({summary.overdueBillsCount})
-                  </h4>
-                  <p className="text-red-700 dark:text-red-300/80 text-sm mt-1">
-                    Total em atraso: <strong>R$ {summary.overdueBillsValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
-                  </p>
-                  <Button variant="link" className="px-0 text-red-600 dark:text-red-400 font-semibold h-auto mt-2">
-                    Resolver Agora &rarr;
-                  </Button>
-                </div>
+
+            {loadingCashFlow ? (
+              <div className="h-[300px] flex items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
+            ) : (
+              <CashFlowChart data={cashFlow} />
             )}
           </div>
+
+          {/* Alerta de contas vencidas */}
+          {summary.overdueBillsCount > 0 && (
+            <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-3xl p-6 flex items-start gap-4">
+              <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-xl text-red-600 dark:text-red-400">
+                <AlertCircle className="h-6 w-6" />
+              </div>
+              <div className="flex-1">
+                <h4 className="text-lg font-bold font-heading text-red-900 dark:text-red-100">
+                  Contas Vencidas ({summary.overdueBillsCount})
+                </h4>
+                <p className="text-red-700 dark:text-red-300/80 text-sm mt-1">
+                  Total em atraso: <strong>{formatBRL(summary.overdueBillsValue)}</strong>
+                </p>
+                <Link href="/accounts-payable">
+                  <Button
+                    variant="link"
+                    className="px-0 text-red-600 dark:text-red-400 font-semibold h-auto mt-2"
+                  >
+                    Resolver Agora &rarr;
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right Sidebar: Recent Transactions */}
+        {/* Últimas transações */}
         <div className="space-y-6">
           <div className="bg-card rounded-3xl p-6 border border-border/50 shadow-sm h-full">
             <div className="flex items-center justify-between mb-6">
@@ -112,12 +148,17 @@ export function FinancialDashboardView() {
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
-            
+
             <RecentTransactions />
-            
-            <Button variant="outline" className="w-full mt-6 rounded-xl border-dashed border-2 hover:bg-secondary hover:border-secondary-foreground/20">
-              Ver Extrato Completo
-            </Button>
+
+            <Link href="/extrato">
+              <Button
+                variant="outline"
+                className="w-full mt-6 rounded-xl border-dashed border-2 hover:bg-secondary hover:border-secondary-foreground/20"
+              >
+                Ver Extrato Completo
+              </Button>
+            </Link>
           </div>
         </div>
       </div>

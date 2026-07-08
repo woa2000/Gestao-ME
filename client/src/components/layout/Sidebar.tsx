@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   LayoutDashboard, 
   ArrowRightLeft, 
@@ -52,12 +53,14 @@ const menuGroups: MenuGroup[] = [
     items: [
       { label: "Lançamentos", icon: ArrowRightLeft, href: "/transactions" },
       { label: "A Pagar / A Receber", icon: Wallet, href: "/accounts-payable" },
+      { label: "Extrato", icon: Landmark, href: "/extrato" },
+      { label: "Cartões de Crédito", icon: CreditCard, href: "/credit-cards" },
     ]
   },
   {
     label: "Cadastros",
     items: [
-      { label: "Contas Bancárias", icon: Landmark, href: "/bank-accounts" },
+      { label: "Contas Bancárias", icon: Landmark, href: "/bank-accounts" },      
       { label: "Categorias", icon: Component, href: "/categories" },
       { label: "Centros de Custo", icon: PieChart, href: "/cost-centers" },
       { label: "Formas de Pagamento", icon: CreditCard, href: "/payment-methods" },
@@ -78,6 +81,7 @@ const menuGroups: MenuGroup[] = [
     label: "CRM",
     items: [
       { label: "Pipeline", icon: Briefcase, href: "/crm" },
+      { label: "Propostas", icon: FileText, href: "/propostas" },
       { label: "Projetos", icon: FolderKanban, href: "/projects" },
     ]
   },
@@ -101,8 +105,14 @@ const menuGroups: MenuGroup[] = [
 ];
 
 export function Sidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { logout } = useAuth();
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
+
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/signin");
+  };
 
   const toggleGroup = (label: string) => {
     setCollapsedGroups(prev => 
@@ -120,7 +130,7 @@ export function Sidebar() {
           <Wallet className="h-5 w-5 text-accent-foreground" />
         </div>
         <div>
-          <h1 className="font-heading font-bold text-lg tracking-tight leading-none">Gestão ME</h1>
+          <h1 className="font-heading font-bold text-lg tracking-tight leading-none">Koonext</h1>
           <p className="text-[10px] font-medium text-sidebar-foreground/50 mt-1 uppercase tracking-wider">Pro</p>
         </div>
       </div>
@@ -185,7 +195,10 @@ export function Sidebar() {
 
       {/* Bottom Actions */}
       <div className="p-4 border-t border-sidebar-border shrink-0 sticky bottom-0 bg-sidebar">
-        <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive transition-colors">
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive transition-colors"
+        >
           <LogOut className="h-4.5 w-4.5" />
           Sair
         </button>

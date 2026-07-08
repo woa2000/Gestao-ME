@@ -166,6 +166,15 @@
   }
 }
 
+/* Identidade visual da proposta: a fonte dos títulos vem da var --pp-font
+   definida no wrapper do PropostaDocument (personalizável por template/proposta). */
+.pp-document h1,
+.pp-document h2,
+.pp-document h3,
+.pp-document h4 {
+  font-family: var(--pp-font, var(--font-heading));
+}
+
 /* Glass Effect Utility */
 .glass {
   @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-sm;
@@ -233,4 +242,23 @@
 
 .slide-in-up {
   animation: slideInUp 0.5s ease-out;
+}
+
+/* ===== Impressão da proposta pública (/p/:token — "Baixar PDF") ===== */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: white !important;
+  }
+
+  /* Cores de marca (header navy, badges) preservadas no papel */
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

@@ -1,101 +1,70 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
-import { Plus, MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Calendar, User, DollarSign, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDateBR } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { OpportunityDetails } from "@/components/crm/OpportunityDetails";
-import { 
-  DndContext, 
-  DragOverlay, 
-  closestCorners, 
-  KeyboardSensor, 
-  PointerSensor, 
-  useSensor, 
+import { GanharOportunidadeModal } from "@/components/crm/GanharOportunidadeModal";
+import { NovaOportunidadeModal } from "@/components/crm/NovaOportunidadeModal";
+import { useToast } from "@/hooks/use-toast";
+import {
+  funisApi,
+  etapasApi,
+  oportunidadesApi,
+  type KanbanColumn as KanbanColumnDto,
+  type Oportunidade,
+} from "@/lib/crmApi";
+import {
+  DndContext,
+  DragOverlay,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
   useSensors,
   DragStartEvent,
-  DragOverEvent,
-  DragEndEvent
+  DragEndEvent,
 } from "@dnd-kit/core";
-import { 
-  sortableKeyboardCoordinates, 
-  rectSortingStrategy, 
+import {
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
   SortableContext,
-  useSortable
+  useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-const columns = [
-  { id: "lead", title: "Leads / Prospecção", color: "bg-blue-500" },
-  { id: "qualification", title: "Qualificação", color: "bg-yellow-500" },
-  { id: "proposal", title: "Proposta Enviada", color: "bg-orange-500" },
-  { id: "negotiation", title: "Negociação", color: "bg-purple-500" },
-  { id: "closed", title: "Fechado Ganho", color: "bg-green-500" },
+const COLUMN_COLORS = [
+  "bg-blue-500",
+  "bg-yellow-500",
+  "bg-orange-500",
+  "bg-purple-500",
+  "bg-green-500",
+  "bg-pink-500",
 ];
 
-const initialDeals = [
-  {
-    id: 1,
-    title: "Implantação ERP - Logística Sul",
-    value: 15000,
-    client: "Logística Sul Ltda",
-    date: "12 Dez",
-    stage: "proposal",
-    prob: "60%"
-  },
-  {
-    id: 2,
-    title: "Consultoria Financeira",
-    value: 4500,
-    client: "Padaria Central",
-    date: "15 Dez",
-    stage: "qualification",
-    prob: "30%"
-  },
-  {
-    id: 3,
-    title: "Licença Anual - Plano Pro",
-    value: 2400,
-    client: "Tech Start",
-    date: "Hoje",
-    stage: "lead",
-    prob: "10%"
-  },
-  {
-    id: 4,
-    title: "Projeto Customização",
-    value: 28000,
-    client: "Indústria ABC",
-    date: "20 Dez",
-    stage: "negotiation",
-    prob: "85%"
-  },
-  {
-    id: 5,
-    title: "Treinamento Equipe",
-    value: 3000,
-    client: "Escola Saber",
-    date: "Ontem",
-    stage: "lead",
-    prob: "10%"
-  },
-];
-
-function DealCard({ deal, onClick, isOverlay = false }: { deal: any, onClick?: () => void, isOverlay?: boolean }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ 
+function DealCard({
+  deal,
+  onClick,
+  isOverlay = false,
+}: {
+  deal: Oportunidade;
+  onClick?: () => void;
+  isOverlay?: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: deal.id,
-    data: {
-      type: 'Deal',
-      deal,
-    }
+    data: { type: "Deal", deal },
   });
 
   const style = {
@@ -105,77 +74,81 @@ function DealCard({ deal, onClick, isOverlay = false }: { deal: any, onClick?: (
   };
 
   return (
-    <div 
+    <div
       ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}
       className={cn(
         "bg-card p-4 rounded-xl shadow-sm border border-border/50 transition-all cursor-grab group touch-none",
-        isOverlay ? "shadow-xl rotate-2 scale-105 cursor-grabbing z-50" : "hover:shadow-md"
+        isOverlay ? "shadow-xl rotate-2 scale-105 cursor-grabbing z-50" : "hover:shadow-md",
       )}
       onClick={onClick}
     >
       <div className="flex justify-between items-start mb-2">
         <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 border-dashed">
-          {deal.prob}
+          {deal.probabilidade != null ? `${deal.probabilidade}%` : "—"}
         </Badge>
-        <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity -mr-2 -mt-2">
-          <MoreHorizontal className="h-3 w-3" />
-        </Button>
       </div>
-      
-      <h4 className="font-bold text-sm text-foreground mb-1 leading-tight">{deal.title}</h4>
+
+      <h4 className="font-bold text-sm text-foreground mb-1 leading-tight">{deal.titulo}</h4>
       <div className="flex items-center gap-1 text-xs text-muted-foreground mb-3">
         <User className="h-3 w-3" />
-        {deal.client}
+        {deal.contatoNome || "Sem contato"}
       </div>
 
       <div className="flex items-center justify-between pt-3 border-t border-border/50">
         <div className="flex items-center gap-1 text-xs font-medium text-foreground">
           <DollarSign className="h-3 w-3" />
-          {deal.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          {(deal.valorEstimado ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
         </div>
         <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
           <Calendar className="h-3 w-3" />
-          {deal.date}
+          {formatDateBR(deal.dataFechamentoPrevista)}
         </div>
       </div>
     </div>
   );
 }
 
-function Column({ col, deals, onCardClick }: { col: any, deals: any[], onCardClick: (deal: any) => void }) {
+function Column({
+  col,
+  color,
+  onCardClick,
+}: {
+  col: KanbanColumnDto;
+  color: string;
+  onCardClick: (deal: Oportunidade) => void;
+}) {
   const { setNodeRef } = useSortable({
-    id: col.id,
-    data: {
-      type: 'Column',
-      col,
-    }
+    id: col.etapaId,
+    data: { type: "Column", col },
   });
+
+  const deals = col.oportunidades;
 
   return (
     <div ref={setNodeRef} className="min-w-[280px] flex-1 flex flex-col h-full">
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-2">
-          <div className={cn("w-2 h-2 rounded-full", col.color)} />
-          <h3 className="font-bold text-sm text-foreground">{col.title}</h3>
+          <div className={cn("w-2 h-2 rounded-full", color)} />
+          <h3 className="font-bold text-sm text-foreground">{col.etapaNome}</h3>
           <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
             {deals.length}
           </span>
         </div>
-        <Button variant="ghost" size="icon" className="h-6 w-6">
-          <Plus className="h-3 w-3 text-muted-foreground" />
-        </Button>
+        <span className="text-xs text-muted-foreground">
+          R$ {col.valorTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+        </span>
       </div>
 
       <div className="flex-1 bg-secondary/30 rounded-2xl p-2 space-y-3 min-h-[100px]">
-        <SortableContext items={deals.map(d => d.id)} strategy={rectSortingStrategy}>
+        <SortableContext items={deals.map((d) => d.id)} strategy={rectSortingStrategy}>
           {deals.map((deal) => (
             <DealCard key={deal.id} deal={deal} onClick={() => onCardClick(deal)} />
           ))}
         </SortableContext>
-        
+
         {deals.length === 0 && (
           <div className="h-24 border-2 border-dashed border-border/50 rounded-xl flex items-center justify-center text-muted-foreground text-xs">
             Arraste para cá
@@ -187,67 +160,98 @@ function Column({ col, deals, onCardClick }: { col: any, deals: any[], onCardCli
 }
 
 export default function CRM() {
-  const [deals, setDeals] = useState(initialDeals);
-  const [selectedDeal, setSelectedDeal] = useState<any>(null);
-  const [activeId, setActiveId] = useState<string | number | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [funilId, setFunilId] = useState<string>("");
+  const [selectedDeal, setSelectedDeal] = useState<Oportunidade | null>(null);
+  const [dealParaGanhar, setDealParaGanhar] = useState<Oportunidade | null>(null);
+  const [showNovaOportunidade, setShowNovaOportunidade] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const { data: funis = [], isLoading: loadingFunis } = useQuery({
+    queryKey: ["funis"],
+    queryFn: funisApi.getAll,
+  });
+
+  const funilAtivo = funilId || funis[0]?.id || "";
+
+  const { data: columns = [], isLoading: loadingKanban } = useQuery({
+    queryKey: ["kanban", funilAtivo],
+    queryFn: () => oportunidadesApi.getKanban(funilAtivo),
+    enabled: !!funilAtivo,
+  });
+
+  const moverMutation = useMutation({
+    mutationFn: ({ id, novaEtapaId }: { id: string; novaEtapaId: string }) =>
+      oportunidadesApi.mover(id, novaEtapaId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["kanban"] });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["kanban"] });
+      toast({
+        title: "Não foi possível mover",
+        description: "A oportunidade voltou para a etapa original.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // QW4: cria um funil pronto para uso quando o tenant ainda não tem nenhum
+  const criarFunilPadraoMutation = useMutation({
+    mutationFn: async () => {
+      const funil = await funisApi.create({
+        nome: "Funil de Vendas",
+        descricao: "Criado automaticamente",
+      });
+      const etapasPadrao = [
+        { nome: "Prospecção", probabilidade: 10 },
+        { nome: "Qualificação", probabilidade: 30 },
+        { nome: "Proposta", probabilidade: 60 },
+        { nome: "Negociação", probabilidade: 80 },
+      ];
+      for (let index = 0; index < etapasPadrao.length; index++) {
+        await etapasApi.create({
+          funilId: funil.id,
+          nome: etapasPadrao[index].nome,
+          ordem: index + 1,
+          probabilidadePadrao: etapasPadrao[index].probabilidade,
+        });
+      }
+      return funil;
+    },
+    onSuccess: (funil) => {
+      queryClient.invalidateQueries({ queryKey: ["funis"] });
+      queryClient.invalidateQueries({ queryKey: ["kanban"] });
+      setFunilId(funil.id);
+      toast({ title: "Funil criado!", description: "Prospecção → Qualificação → Proposta → Negociação." });
+    },
+    onError: () =>
+      toast({ title: "Não foi possível criar o funil", variant: "destructive" }),
+  });
+
+  const perderMutation = useMutation({
+    mutationFn: (id: string) => oportunidadesApi.perder(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["kanban"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-financial-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-cash-flow"] });
+      toast({ title: "Oportunidade marcada como perdida" });
+      setSelectedDeal(null);
+    },
+  });
+
+  const allDeals = useMemo(() => columns.flatMap((c) => c.oportunidades), [columns]);
+  const activeDeal = activeId ? allDeals.find((d) => d.id === activeId) : null;
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // Require a small drag distance to prevent accidental drags when clicking
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id);
-  };
-
-  const handleDragOver = (event: DragOverEvent) => {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeId = active.id;
-    const overId = over.id;
-
-    if (activeId === overId) return;
-
-    const isActiveADeal = active.data.current?.type === 'Deal';
-    const isOverADeal = over.data.current?.type === 'Deal';
-    const isOverAColumn = over.data.current?.type === 'Column';
-
-    if (!isActiveADeal) return;
-
-    // Dropping over another deal
-    if (isActiveADeal && isOverADeal) {
-      setDeals((deals) => {
-        const activeIndex = deals.findIndex((d) => d.id === activeId);
-        const overIndex = deals.findIndex((d) => d.id === overId);
-        
-        if (deals[activeIndex].stage !== deals[overIndex].stage) {
-          const newDeals = [...deals];
-          newDeals[activeIndex] = { ...newDeals[activeIndex], stage: deals[overIndex].stage };
-          return newDeals;
-        }
-        return deals;
-      });
-    }
-
-    // Dropping over a column
-    if (isActiveADeal && isOverAColumn) {
-      setDeals((deals) => {
-        const activeIndex = deals.findIndex((d) => d.id === activeId);
-        if (deals[activeIndex].stage !== overId) {
-          const newDeals = [...deals];
-          newDeals[activeIndex] = { ...newDeals[activeIndex], stage: overId as string };
-          return newDeals;
-        }
-        return deals;
-      });
-    }
+    setActiveId(String(event.active.id));
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -255,67 +259,125 @@ export default function CRM() {
     const { active, over } = event;
     if (!over) return;
 
-    const activeId = active.id;
-    const overId = over.id;
+    const dealId = String(active.id);
+    const deal = allDeals.find((d) => d.id === dealId);
+    if (!deal) return;
 
-    const activeDeal = deals.find(d => d.id === activeId);
-    const overColumnId = columns.find(c => c.id === overId)?.id;
+    // Alvo pode ser uma coluna (etapa) ou outro card (usa a etapa do card alvo)
+    const overType = over.data.current?.type;
+    const novaEtapaId =
+      overType === "Column"
+        ? String(over.id)
+        : (over.data.current?.deal as Oportunidade | undefined)?.etapaFunilId;
 
-    // If dropped on a column directly
-    if (activeDeal && overColumnId && activeDeal.stage !== overColumnId) {
-       setDeals(prev => prev.map(d => d.id === activeId ? { ...d, stage: overColumnId } : d));
+    if (novaEtapaId && novaEtapaId !== deal.etapaFunilId) {
+      moverMutation.mutate({ id: dealId, novaEtapaId });
     }
   };
+
+  const isLoading = loadingFunis || (loadingKanban && !!funilAtivo);
 
   return (
     <MainLayout title="Pipeline de Vendas">
       <PageContainer>
-        <PageHeader 
-          title="Pipeline" 
-          description="Gerencie suas oportunidades de negócio."
-        >
-          <div className="flex gap-2">
-            <Button variant="outline" className="rounded-full">Todos os Funis</Button>
-            <Button variant="ghost" className="rounded-full">Meus Negócios</Button>
-          </div>
-          <Button className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
+        <PageHeader title="Pipeline" description="Gerencie suas oportunidades de negócio.">
+          {funis.length > 0 && (
+            <Select value={funilAtivo} onValueChange={setFunilId}>
+              <SelectTrigger className="w-[220px] rounded-full">
+                <SelectValue placeholder="Selecione o funil" />
+              </SelectTrigger>
+              <SelectContent>
+                {funis.map((funil) => (
+                  <SelectItem key={funil.id} value={funil.id}>
+                    {funil.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Button
+            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
+            disabled={columns.length === 0}
+            onClick={() => setShowNovaOportunidade(true)}
+          >
             <Plus className="h-4 w-4" /> Nova Oportunidade
           </Button>
         </PageHeader>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-      >
-        <div className="flex gap-6 overflow-x-auto pb-8 min-h-[600px]">
-          {columns.map((col) => (
-            <Column 
-              key={col.id} 
-              col={col} 
-              deals={deals.filter(d => d.stage === col.id)} 
-              onCardClick={setSelectedDeal}
-            />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="flex items-center justify-center min-h-[400px]">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : funis.length === 0 ? (
+          <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+            <h3 className="font-bold text-lg mb-2">Nenhum funil cadastrado</h3>
+            <p className="text-sm text-muted-foreground mb-6 max-w-sm">
+              Crie um funil de vendas com etapas para começar a gerenciar oportunidades —
+              elas alimentam a projeção de caixa do dashboard.
+            </p>
+            <Button
+              className="rounded-full gap-2"
+              disabled={criarFunilPadraoMutation.isPending}
+              onClick={() => criarFunilPadraoMutation.mutate()}
+            >
+              {criarFunilPadraoMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              Criar funil padrão
+            </Button>
+            <p className="text-xs text-muted-foreground mt-3">
+              Prospecção (10%) → Qualificação (30%) → Proposta (60%) → Negociação (80%)
+            </p>
+          </div>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <div className="flex gap-6 overflow-x-auto pb-8 min-h-[600px]">
+              {columns.map((col, index) => (
+                <Column
+                  key={col.etapaId}
+                  col={col}
+                  color={COLUMN_COLORS[index % COLUMN_COLORS.length]}
+                  onCardClick={setSelectedDeal}
+                />
+              ))}
+            </div>
 
-        <DragOverlay>
-          {activeId ? (
-            <DealCard 
-              deal={deals.find(d => d.id === activeId)} 
-              isOverlay 
-            />
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+            <DragOverlay>
+              {activeDeal ? <DealCard deal={activeDeal} isOverlay /> : null}
+            </DragOverlay>
+          </DndContext>
+        )}
 
-      <OpportunityDetails 
-        isOpen={!!selectedDeal} 
-        onClose={() => setSelectedDeal(null)} 
-        deal={selectedDeal} 
-      />
+        <OpportunityDetails
+          isOpen={!!selectedDeal}
+          onClose={() => setSelectedDeal(null)}
+          deal={selectedDeal}
+          onGanhar={() => selectedDeal && setDealParaGanhar(selectedDeal)}
+          onPerder={() => selectedDeal && perderMutation.mutate(selectedDeal.id)}
+          isPerdendo={perderMutation.isPending}
+        />
+
+        {/* RF-060: modal de confirmação/edição antes de gerar o lançamento */}
+        <GanharOportunidadeModal
+          oportunidade={dealParaGanhar}
+          isOpen={!!dealParaGanhar}
+          onClose={() => setDealParaGanhar(null)}
+          onSuccess={() => setSelectedDeal(null)}
+        />
+
+        {/* RF-052: criação de oportunidade */}
+        <NovaOportunidadeModal
+          isOpen={showNovaOportunidade}
+          onClose={() => setShowNovaOportunidade(false)}
+          etapas={columns}
+        />
       </PageContainer>
     </MainLayout>
   );

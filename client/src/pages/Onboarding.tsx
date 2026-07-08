@@ -7,6 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { contasApi } from "@/lib/contasApi";
+import { categoriasApi } from "@/lib/categoriasApi";
+import { transactionsApi } from "@/lib/transactionsApi";
+import { contatosApi } from "@/services/contatosApi";
 import { 
   Building2, 
   Wallet, 
@@ -55,12 +59,13 @@ export default function Onboarding() {
 
   const handleComplete = async () => {
     setIsLoading(true);
-    
+
     try {
       const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
       const token = localStorage.getItem("accessToken");
-      
-      // 1. Create empresa (obrigatório)
+      const hoje = new Date().toISOString().slice(0, 10);
+
+      // 1. Criar empresa (obrigatório — vincula o tenant do usuário)
       const empresaResponse = await fetch(`${API_BASE_URL}/api/empresa`, {
         method: "POST",
         headers: {
@@ -78,47 +83,75 @@ export default function Onboarding() {
         throw new Error(error.message);
       }
 
-      // 2. Create conta bancária (se preenchido)
-      if (formData.accountName && formData.initialBalance) {
-        try {
-          await fetch(`${API_BASE_URL}/api/contas-bancarias`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              nome: formData.accountName,
-              saldoInicial: parseFloat(formData.initialBalance),
-            }),
+      // 2 e 3 usam os clients reais da aplicação (endpoints/payloads corretos).
+      // Falha aqui não bloqueia o onboarding, mas é avisada ao usuário.
+      try {
+        // 2. Conta bancária com saldo inicial (alimenta o Saldo Hoje / projeção)
+        let contaId: string | null = null;
+        if (formData.accountName && formData.initialBalance) {
+          const conta = await contasApi.create({
+            nome: formData.accountName,
+            banco: formData.accountName,
+            agencia: "",
+            conta: "",
+            saldoInicial: parseFloat(formData.initialBalance),
+            dataSaldoInicial: hoje,
           });
-        } catch (error) {
-          console.error("Erro ao criar conta bancária:", error);
-          // Não bloqueia o fluxo
+          contaId = conta.id as string;
         }
-      }
 
-      // 3. Create primeiro lançamento (se preenchido)
-      if (formData.recordType && formData.recordName && formData.recordValue) {
-        try {
-          await fetch(`${API_BASE_URL}/api/lancamentos`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              descricao: formData.recordName,
-              valor: parseFloat(formData.recordValue),
-              tipo: formData.recordType === "sale" ? "receita" : "despesa",
-              dataVencimento: new Date().toISOString(),
-              status: "pago",
-            }),
+        // 3. Primeiro lançamento (cria as dependências mínimas e dá baixa)
+        if (formData.recordType && formData.recordName && formData.recordValue) {
+          const isVenda = formData.recordType === "sale";
+          const tipo = isVenda ? "Receita" : "Despesa";
+
+          if (!contaId) {
+            const contaPadrao = await contasApi.create({
+              nome: "Conta Principal",
+              banco: "Conta Principal",
+              agencia: "",
+              conta: "",
+              saldoInicial: 0,
+              dataSaldoInicial: hoje,
+            });
+            contaId = contaPadrao.id as string;
+          }
+
+          const categoria = await categoriasApi.create({
+            nome: isVenda ? "Vendas" : "Despesas Gerais",
+            tipo,
           });
-        } catch (error) {
-          console.error("Erro ao criar lançamento:", error);
-          // Não bloqueia o fluxo
+
+          const contato = await contatosApi.create({
+            tipoPessoa: "PJ",
+            tipoContato: isVenda ? "cliente" : "fornecedor",
+            razaoSocial: isVenda ? "Cliente Inicial" : "Fornecedor Inicial",
+            observacoes: "Criado automaticamente no onboarding.",
+          });
+
+          const lancamento = await transactionsApi.create({
+            contaBancariaId: contaId,
+            categoriaId: categoria.id,
+            contatoId: contato.id,
+            descricao: formData.recordName,
+            valor: parseFloat(formData.recordValue),
+            dataVencimento: hoje,
+            tipo,
+            competencia: hoje,
+            periodicidade: "Unica",
+            tipoRepeticao: "Unica",
+          });
+
+          // Primeiro registro entra como realizado (baixado hoje)
+          await transactionsApi.liquidar(lancamento.id, { dataPagamento: hoje });
         }
+      } catch (setupError: any) {
+        console.error("Erro ao criar dados iniciais:", setupError);
+        toast({
+          variant: "destructive",
+          title: "Empresa criada, mas parte da configuração falhou",
+          description: "Você pode cadastrar a conta e o lançamento manualmente no painel.",
+        });
       }
 
       // Refresh user info to get the new empresaId
@@ -154,7 +187,7 @@ export default function Onboarding() {
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
             <Wallet className="h-6 w-6 text-primary-foreground" />
           </div>
-          <h1 className="font-heading font-bold text-2xl tracking-tight">Gestão ME</h1>
+          <h1 className="font-heading font-bold text-2xl tracking-tight">Koonext</h1>
         </div>
         
         <div className="relative h-2 bg-secondary rounded-full overflow-hidden mb-8">

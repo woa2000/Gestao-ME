@@ -66,6 +66,8 @@ import {
   TipoRepeticao
 } from "@/lib/transactionsApi";
 import { contasApi, ContaBancaria } from "@/lib/contasApi";
+import { cartaoApi, CartaoCredito } from "@/lib/cartaoApi";
+import { relatoriosApi } from "@/lib/relatoriosApi";
 import { categoriasApi, Categoria } from "@/lib/categoriasApi";
 import { centrosApi, CentroCusto } from "@/lib/centrosApi";
 import { contatosApi } from "@/services/contatosApi";
@@ -151,6 +153,7 @@ export default function Transactions() {
   });
 
   const { data: contas } = useQuery({ queryKey: ["contas"], queryFn: contasApi.getAll });
+  const { data: cartoes } = useQuery<CartaoCredito[]>({ queryKey: ["cartoes"], queryFn: cartaoApi.getAll });
   const { data: categorias } = useQuery({ queryKey: ["categorias"], queryFn: categoriasApi.getAll });
   const { data: centros } = useQuery({ queryKey: ["centros"], queryFn: centrosApi.getAll });
   const { data: contatos } = useQuery({ queryKey: ["contatos"], queryFn: () => contatosApi.getAll() });
@@ -162,6 +165,9 @@ export default function Transactions() {
     mutationFn: transactionsApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["cartoes"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+      queryClient.invalidateQueries({ queryKey: ["compras"] });
       toast({ title: "Sucesso", description: "Lançamento criado com sucesso!" });
       setIsDialogOpen(false);
       resetForm();
@@ -175,6 +181,9 @@ export default function Transactions() {
     mutationFn: transactionsApi.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["cartoes"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+      queryClient.invalidateQueries({ queryKey: ["compras"] });
       toast({ title: "Sucesso", description: "Lançamento excluído com sucesso!" });
       setDeleteTargetId(null);
     },
@@ -189,6 +198,9 @@ export default function Transactions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["cartoes"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+      queryClient.invalidateQueries({ queryKey: ["compras"] });
       toast({ title: "Sucesso", description: `${selectedIds.size} lançamento(s) excluído(s)!` });
       setSelectedIds(new Set());
       setShowBulkDeleteConfirm(false);
@@ -203,6 +215,9 @@ export default function Transactions() {
       transactionsApi.liquidar(id, { dataPagamento: date }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["cartoes"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+      queryClient.invalidateQueries({ queryKey: ["compras"] });
       toast({ title: "Sucesso", description: "Lançamento baixado com sucesso!" });
       setLiquidarTargetId(null);
     },
@@ -210,6 +225,32 @@ export default function Transactions() {
       toast({ title: "Erro", description: "Falha ao baixar lançamento.", variant: "destructive" });
     },
   });
+
+  // RF-012: conciliação manual (tick contra o extrato bancário)
+  const conciliarMutation = useMutation({
+    mutationFn: ({ id, conciliado }: { id: string; conciliado: boolean }) =>
+      transactionsApi.conciliar(id, conciliado),
+    onSuccess: (_, { conciliado }) => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      toast({ title: conciliado ? "Lançamento conciliado" : "Conciliação desfeita" });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao conciliar lançamento.", variant: "destructive" });
+    },
+  });
+
+  // RF-073: exportação CSV com os filtros do mês corrente
+  const handleExport = async () => {
+    try {
+      await relatoriosApi.exportLancamentos({
+        DataInicio: format(startOfMonth(currentMonth), "yyyy-MM-dd"),
+        DataFim: format(endOfMonth(currentMonth), "yyyy-MM-dd"),
+        ...(filterTipo ? { Tipo: filterTipo } : {}),
+      });
+    } catch {
+      toast({ title: "Erro", description: "Falha ao exportar CSV.", variant: "destructive" });
+    }
+  };
 
   // Filtered transactions (frontend-side status + search filter)
   const filteredTransactions = useMemo(() => {
@@ -271,6 +312,7 @@ export default function Transactions() {
       formaPagamentoId: "",
       projetoId: "",
       observacao: "",
+      cartaoCreditoId: undefined,
       // Campos de Recorrência
       competencia: new Date().toISOString().split('T')[0],
       periodicidade: "Unica" as PeriodicidadeTipo,
@@ -291,6 +333,7 @@ export default function Transactions() {
     if (!submitData.formaPagamentoId) delete submitData.formaPagamentoId;
     if (!submitData.projetoId) delete submitData.projetoId;
     if (!submitData.contatoId) delete submitData.contatoId;
+    if (!submitData.cartaoCreditoId) delete submitData.cartaoCreditoId;
     
     // Use currency input numeric value
     submitData.valor = Math.abs(currencyInput.numericValue);
@@ -387,7 +430,7 @@ export default function Transactions() {
           description="Gerencie todas as entradas e saídas financeiras."
         >
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleExport}>
               <Download className="h-4 w-4" /> Exportar
             </Button>
             
@@ -492,6 +535,35 @@ export default function Transactions() {
                         allowClear={false}
                       />
                     </div>
+
+                    {formData.tipo === "Despesa" && (
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">
+                          Cartão de Crédito <span className="text-muted-foreground font-normal">(Opcional)</span>
+                        </label>
+                        <SearchableSelect
+                          options={cartoes?.map((c: CartaoCredito) => ({ value: c.id, label: c.nome })) || []}
+                          value={formData.cartaoCreditoId ?? ""}
+                          onValueChange={(value) => {
+                            const card = cartoes?.find((c: CartaoCredito) => c.id === value);
+                            setFormData({
+                              ...formData,
+                              cartaoCreditoId: value || undefined,
+                              contaBancariaId: card ? card.contaBancariaId : formData.contaBancariaId,
+                            });
+                          }}
+                          placeholder="Selecione um cartão..."
+                          searchPlaceholder="Buscar cartão..."
+                          emptyMessage="Nenhum cartão encontrado."
+                          allowClear={true}
+                        />
+                        {formData.cartaoCreditoId && (
+                          <p className="text-xs text-muted-foreground">
+                            A compra será adicionada à fatura do período correspondente.
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Categoria</label>
@@ -1250,6 +1322,12 @@ export default function Transactions() {
                             {t.projetoNome}
                           </Badge>
                         )}
+                        {t.isFaturaCartao && t.cartaoCreditoNome && (
+                          <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700 border-indigo-200">
+                            <CreditCard className="h-3 w-3 mr-1" />
+                            {t.cartaoCreditoNome}
+                          </Badge>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1332,6 +1410,13 @@ export default function Transactions() {
                           Baixar
                         </DropdownMenuItem>
                       )}
+                      {/* RF-012: conciliação manual */}
+                      <DropdownMenuItem
+                        onClick={() => conciliarMutation.mutate({ id: t.id, conciliado: !t.conciliado })}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        {t.conciliado ? "Desfazer conciliação" : "Conciliar"}
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"

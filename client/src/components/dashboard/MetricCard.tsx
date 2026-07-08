@@ -4,6 +4,8 @@ import { LucideIcon } from "lucide-react";
 interface MetricCardProps {
   title: string;
   value: string;
+  /** Linha auxiliar exibida abaixo do valor (ex.: composição da projeção). */
+  subtitle?: string;
   trend?: {
     value: number;
     isPositive: boolean;
@@ -14,10 +16,11 @@ interface MetricCardProps {
   variant?: "default" | "dark";
 }
 
-export function MetricCard({ 
-  title, 
-  value, 
-  trend, 
+export function MetricCard({
+  title,
+  value,
+  subtitle,
+  trend,
   icon: Icon,
   className,
   variant = "default"
@@ -39,8 +42,8 @@ export function MetricCard({
         </div>
         {trend && (
           <div className={cn(
-            "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-            trend.isPositive 
+            "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap shrink-0",
+            trend.isPositive
               ? (isDark ? "bg-accent text-accent-foreground" : "bg-green-100 text-green-700")
               : (isDark ? "bg-red-500/20 text-red-200" : "bg-red-100 text-red-700")
           )}>
@@ -49,10 +52,15 @@ export function MetricCard({
           </div>
         )}
       </div>
-      
+
       <div>
         <p className={cn("text-sm font-medium mb-1", isDark ? "text-primary-foreground/70" : "text-muted-foreground")}>{title}</p>
         <h3 className="text-3xl font-heading font-bold tracking-tight">{value}</h3>
+        {subtitle && (
+          <p className={cn("text-xs mt-1", isDark ? "text-primary-foreground/60" : "text-muted-foreground")}>
+            {subtitle}
+          </p>
+        )}
       </div>
 
       {/* Decor */}

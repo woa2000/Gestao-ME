@@ -39,6 +39,12 @@ export interface Transaction {
   numeroOcorrencias?: number;
   lancamentoRecorrenteId?: string;
   recorrenciaAtiva: boolean;
+  // Cartão de Crédito
+  cartaoCreditoId?: string;
+  cartaoCreditoNome?: string;
+  faturaId?: string;
+  isFaturaCartao: boolean;
+  faturaReferencia?: string;
 }
 
 export interface CreateTransactionDto {
@@ -60,6 +66,8 @@ export interface CreateTransactionDto {
   numeroParcelas?: number;
   dataFimRecorrencia?: string;
   numeroOcorrencias?: number;
+  // Cartão de Crédito
+  cartaoCreditoId?: string;
 }
 
 export interface UpdateTransactionDto {
@@ -87,6 +95,8 @@ export interface TransactionFilter {
   categoriaId?: string;
   status?: string;
   tipo?: string;
+  /** RF-012: filtra por estado de conciliação. */
+  conciliado?: boolean;
 }
 
 export interface LiquidarTransactionDto {
@@ -109,6 +119,7 @@ export const transactionsApi = {
     if (filter?.categoriaId) params.append("CategoriaId", filter.categoriaId);
     if (filter?.status) params.append("Status", filter.status);
     if (filter?.tipo) params.append("Tipo", filter.tipo);
+    if (filter?.conciliado !== undefined) params.append("Conciliado", String(filter.conciliado));
 
     const response = await api.get<any>("/lancamentos", { params });
     return response.data.data;
@@ -140,6 +151,12 @@ export const transactionsApi = {
 
   estornar: async (id: string) => {
     const response = await api.put<any>(`/lancamentos/${id}/estornar`);
+    return response.data.data;
+  },
+
+  /** RF-012: marca/desmarca a conciliação manual do lançamento. */
+  conciliar: async (id: string, conciliado: boolean) => {
+    const response = await api.put<any>(`/lancamentos/${id}/conciliar`, { conciliado });
     return response.data.data;
   },
 
